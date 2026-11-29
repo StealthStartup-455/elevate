@@ -165,7 +165,8 @@ export default function ManualCheckIn() {
 
   const searched = query.trim() !== "" && resultsFor === query.trim();
 
-  // A barcode the camera read: straight to that climber's check in, or say why not.
+  // A barcode the camera read: checks that climber in when nothing is in the
+  // way (#273), or shows their check in and what's missing, or says why not.
   async function scanned(text: string) {
     const id = normalizeStudentId(text);
     if (scanning.current) return;
@@ -179,6 +180,9 @@ export default function ManualCheckIn() {
       if (match) {
         setScanNote(null);
         pick(match, "CAMERA");
+        // Nothing in the way: check them in straight away (#273). Otherwise
+        // the dialog shows what's missing, and staff sort it out as before.
+        if (blocker(match) === null) checkIn(match);
       } else {
         setScanNote(`No climber has student ID ${id}.`);
       }

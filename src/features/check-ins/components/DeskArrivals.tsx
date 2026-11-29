@@ -18,7 +18,8 @@ import { initials, newArrivals, scanResult } from "../scan-toast";
 
 // Front desk arrivals (#225). When a climber scans on /me, every open desk
 // shows a small toast in the top-right corner with their name, picture (or
-// initials) and whether they're ready to check in, plus a ding or a buzz.
+// initials) and whether their scan checked them in (#273) or what stops them,
+// plus a ding or a buzz.
 // The toast never opens a dialog, takes focus or changes what staff are doing,
 // and it goes away after 10 seconds or when dismissed.
 //
@@ -103,12 +104,16 @@ export default function DeskArrivals() {
           // held back, or it would pop up again late (it's in Arrivals).
           setToasts((t) => [...t, ...fresh.map((s) => s.scanId)].slice(-MAX_TOASTS));
         }
-        // One sound per new arrival, spaced out so two arrivals are two sounds.
-        // None for a repeat scan: nothing to do.
-        fresh
-          .map((s) => scanResult(s.climber))
-          .filter((r) => !r.alreadyIn)
-          .forEach((r, i) => playScanSound(r.ready ? "ding" : "buzz", i * 0.6));
+        // One sound per new arrival, spaced out so two arrivals are two sounds:
+        // a ding for someone their scan checked in (#273) or who is ready, a
+        // buzz for someone who isn't. None for a repeat scan: nothing to do.
+        const results = fresh.map((s) => scanResult(s.climber));
+        results
+          .filter((r) => r.checkedInNow || !r.alreadyIn)
+          .forEach((r, i) => playScanSound(r.checkedInNow || r.ready ? "ding" : "buzz", i * 0.6));
+        // Their scan saved a check-in: the Check-in page's list of today's
+        // visits shows it without a reload.
+        if (results.some((r) => r.checkedInNow)) router.refresh();
       } catch {
         // Offline or the server didn't answer: try again on the next tick.
       }
@@ -119,7 +124,7 @@ export default function DeskArrivals() {
       stopped = true;
       clearInterval(id);
     };
-  }, []);
+  }, [router]);
 
   // Nobody waiting: forget the list's anchor so the next arrival's toast shows.
   if (listAnchor && pending.length === 0) setListAnchor(null);

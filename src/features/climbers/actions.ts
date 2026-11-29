@@ -3,15 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { setSession } from "@/features/auth/session";
-import { ACTIVE_WINDOW_MINUTES } from "@/features/analytics/config";
 import { getStaffContext, requireStaff } from "@/features/auth/staff";
 import { db } from "@/lib/db";
 import { getGym, getGymById } from "@/lib/gym";
-import { logEvent, logWarning } from "@/lib/log";
-import { finishScansForClimber } from "@/features/check-ins/scan-store";
-import { recordCheckInAttempt } from "@/features/metrics/record";
+import { logEvent } from "@/lib/log";
 import { parseCheckInTiming, type CheckInTiming } from "@/features/metrics/timing";
 import { isPosEnabled } from "@/features/pos/queries";
+import { saveCheckIn } from "./check-in";
 import { findPossibleDuplicates, getClimber, searchClimbers } from "./queries";
 import { storedStudentId } from "./student-id";
 import { toStoredPhone } from "./phone";
@@ -281,110 +279,12 @@ export async function checkInClimber(
   await requireStaff();
   const staff = await getStaffContext();
   if (!staff) return { ok: false, message: "You need to be signed in as staff." };
-  const measured = parseCheckInTiming(timing);
-  const attempt = { ...measured, gymId: staff.gymId, climberId: UUID.test(climberId) ? climberId : null };
-  // TODO(auth): set staffId from the logged-in staff member.
-  // Every refusal is logged with a reason code: which rule turns people away
-  // (missing waiver, no membership, already in) is evidence for the pilot.
-  const refuse = async (reason: string, message: string) => {
-    logEvent("check_in_refused", { climberId, reason });
-    await recordCheckInAttempt({ ...attempt, outcome: "REFUSED", reason, wasBlocked: true });
-    return { ok: false, message };
-  };
-  if (!UUID.test(climberId)) return refuse("invalid_id", "Climber not found.");
-
-  const climber = await getClimber(climberId);
-  if (!climber) return refuse("not_found", "Climber not found.");
-  if (climber.waiverStatus !== "valid") {
-    return refuse(`waiver_${climber.waiverStatus}`, "Waiver is not valid. Sign a waiver first.");
-  }
-  // A membership or day pass comes first; a punch card is only used without.
-  const usePunch = climber.membershipStatus !== "active" && !climber.hasDayPass;
-  if (usePunch && climber.punchesLeft === 0) {
-    return refuse(
-      `membership_${climber.membershipStatus}`,
-      "No active membership, day pass or punch card.",
-    );
-  }
-
-  // Staff cannot check in a climber from another gym.
-  const target = await db.climber.findFirst({
-    where: { id: climberId, gymId: staff.gymId },
-    select: { id: true },
-  });
-  if (!target) return refuse("not_found", "Climber not found.");
-
-  // The same visit isn't saved twice: busyness counts a climber for two hours.
-  const recent = await db.checkIn.findFirst({
-    where: {
-      gymId: staff.gymId,
-      climberId,
-      checkedInAt: { gt: new Date(Date.now() - ACTIVE_WINDOW_MINUTES * 60_000) },
-    },
-    select: { id: true },
-  });
-  if (recent) return refuse("already_checked_in", "Already checked in in the last 2 hours.");
-
-  const now = new Date();
-  const saved = await db.$transaction(async (tx) => {
-    if (usePunch) {
-      // The oldest card first. `gt: 0` stops two desks using the last punch.
-      const card = await tx.pass.findFirst({
-        where: {
-          gymId: staff.gymId,
-          climberId,
-          kind: "PUNCH",
-          visitsLeft: { gt: 0 },
-          startsAt: { lte: now },
-          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-        },
-        orderBy: { startsAt: "asc" },
-        select: { id: true },
-      });
-      if (!card) return false;
-      const { count } = await tx.pass.updateMany({
-        where: { id: card.id, visitsLeft: { gt: 0 } },
-        data: { visitsLeft: { decrement: 1 } },
-      });
-      if (count === 0) return false;
-    }
-    await tx.checkIn.create({
-      data: { gymId: staff.gymId, climberId, method: "FRONT_DESK" },
-    });
-    return true;
-  });
-  if (!saved) return refuse("no_punches_left", "No punches left on their card.");
-  logEvent("check_in_saved", {
-    gymId: staff.gymId,
-    climberId,
+  const result = await saveCheckIn(staff.gymId, climberId, {
     method: "FRONT_DESK",
-    pass: usePunch ? "punch" : "membership_or_day",
+    timing: parseCheckInTiming(timing),
+    finishScans: true,
   });
-  await recordCheckInAttempt({ ...attempt, outcome: "CHECKED_IN" });
-  // However staff checked them in, their waiting scans are dealt with, so the
-  // arrival leaves Arrivals on every desk (#225). Logged like Close (scan_taken).
-  // The check-in is saved: a failure here must not report it as failed (a
-  // retry would then say "Already checked in"). The scan just waits in
-  // Arrivals until it expires or someone clears it.
-  try {
-    for (const scan of await finishScansForClimber(staff.gymId, climberId, now)) {
-      logEvent("scan_taken", {
-        gymId: staff.gymId,
-        climberId,
-        waitMs: now.getTime() - scan.scannedAt.getTime(),
-        outcome: "checked_in",
-      });
-    }
-  } catch (error) {
-    logWarning("scan_finish_failed", {
-      gymId: staff.gymId,
-      climberId,
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
-  revalidatePath("/desk");
-  revalidatePath("/me", "layout");
-  return { ok: true };
+  return result.ok ? { ok: true } : { ok: false, message: result.message };
 }
 
 // Manual check in search (#85): the best few matches for what staff typed,
