@@ -1,14 +1,20 @@
 import type { ScanStatus } from "./scan-messages";
 import { deskNextStep, needsPass } from "./scan-messages";
 
-// What a desk arrival toast says (#225). "Ready" only means everything needed
-// to check in is valid: nobody is checked in until staff do it and the server
-// confirms, so the wording never says "checked in".
+// What a desk arrival toast says (#225). A climber with nothing in the way is
+// checked in by their scan (#273), and the toast says so only once the server
+// has saved it (checkedInByScan). "Ready" is for the rare scan the server
+// hasn't checked in yet; it never says "checked in".
 
 export type ScanResult = {
   ready: boolean;
-  /** Already checked in recently: a repeat scan, with nothing for staff to do. */
+  /**
+   * Checked in, by this scan (#273) or earlier (a repeat scan): nothing for
+   * staff to do.
+   */
   alreadyIn: boolean;
+  /** This scan checked them in (#273), so the desk dings to say who came in. */
+  checkedInNow: boolean;
   /** Short label for the status pill. */
   label: string;
   /** Each thing that stops them, in plain words. Empty when ready. */
@@ -23,14 +29,18 @@ const MEMBERSHIP_REASON = {
   paused: "Membership paused, and no day pass or punch card",
 } as const;
 
-export function scanResult(s: ScanStatus & { checkedInAt?: string }): ScanResult {
-  // A repeat scan: checkInClimber would refuse another check-in, so don't
-  // offer one or list what's missing (#225).
+export function scanResult(
+  s: ScanStatus & { checkedInAt?: string; checkedInByScan?: boolean },
+): ScanResult {
+  // Checked in: by this scan (#273), or before it (a repeat scan, which
+  // checkInClimber would refuse). Nothing to offer or list as missing (#225).
   if (s.checkedInAt) {
+    const now = !!s.checkedInByScan;
     return {
       ready: false,
       alreadyIn: true,
-      label: `Already checked in at ${s.checkedInAt}`,
+      checkedInNow: now,
+      label: now ? `Checked in at ${s.checkedInAt}` : `Already checked in at ${s.checkedInAt}`,
       reasons: [],
       nextStep: null,
     };
@@ -45,6 +55,7 @@ export function scanResult(s: ScanStatus & { checkedInAt?: string }): ScanResult
   return {
     ready,
     alreadyIn: false,
+    checkedInNow: false,
     label: ready ? "Ready to check in" : "Can't check in yet",
     reasons,
     nextStep: deskNextStep(s),

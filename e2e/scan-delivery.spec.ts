@@ -22,7 +22,8 @@ async function logIn(page: Page, username: string, landsOn: RegExp) {
 
 async function scan(phone: Page) {
   await pressScan(phone);
-  await expect(phone.getByRole("dialog")).toContainText("Sent to the desk", { timeout: 20_000 });
+  // Or checked in, for a climber with nothing in the way (#273).
+  await expect(phone.getByRole("dialog")).toContainText(/Sent to the desk|checked in/, { timeout: 20_000 });
 }
 
 // Close every page afterwards: a desk left open keeps polling.
@@ -101,9 +102,10 @@ test("two quick scans are two toasts, and neither replaces the other", async ({ 
 
   await scan(phoneA);
   await scan(phoneB);
-  await expect(arrivalToast(desk, "Demo Valid-Active")).toContainText("Ready to check in", { timeout: 20_000 });
+  await expect(arrivalToast(desk, "Demo Valid-Active")).toContainText(/(Already )?Checked in at/i, { timeout: 20_000 });
   await expect(arrivalToast(desk, "Demo Missing-None")).toContainText("Can't check in yet", { timeout: 20_000 });
-  await clearArrival(desk, "Demo Valid-Active");
+  // Checked in by the scan (#273), so only the other one waits in Arrivals.
+  await expectNotWaiting(desk, "Demo Valid-Active");
   await clearArrival(desk, "Demo Missing-None");
 });
 

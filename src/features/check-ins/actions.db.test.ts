@@ -10,7 +10,7 @@ import { randomStudentId } from "@/features/climbers/student-id";
 
 const SLUG = "test-desk-panel";
 const OTHER_SLUG = "test-desk-panel-other";
-const auth = vi.hoisted(() => ({ staff: true, gymId: "" }));
+const auth = vi.hoisted(() => ({ staff: true, gymId: "", climberId: null as string | null }));
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -23,7 +23,7 @@ vi.mock("@/features/auth/staff", () => ({
 }));
 vi.mock("@/features/auth/queries", () => ({
   getCurrentUser: async () => null,
-  getSessionClimberId: async () => null,
+  getSessionClimberId: async () => auth.climberId,
 }));
 vi.mock("@/features/auth/session", () => ({ getDemoClimberId: async () => null }));
 // Uncached here, so each test sees the gym it just set up.
@@ -32,7 +32,7 @@ vi.mock("@/lib/gym", () => ({
   getGym: async () => db.gym.findUniqueOrThrow({ where: { slug: SLUG } }),
 }));
 
-const { getDeskClimberPanel, waitingDeskScans } = await import("./actions");
+const { getDeskClimberPanel, recordScan, waitingDeskScans } = await import("./actions");
 const { saveScan } = await import("./scan-store");
 
 // 2 p.m. in Los Angeles (UTC-8). Not Vancouver: tzdata 2026b keeps BC on
@@ -53,6 +53,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   auth.staff = true;
   auth.gymId = gymId;
+  auth.climberId = null;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   for (const id of [gymId, otherGymId]) await clearGym(id);
@@ -70,6 +71,7 @@ afterAll(async () => {
 async function clearGym(id: string) {
   const where = { where: { gymId: id } };
   await db.checkIn.deleteMany(where);
+  await db.checkInAttempt.deleteMany(where);
   await db.pass.deleteMany(where);
   await db.waiver.deleteMany(where);
   // Scans and labels point at climbers, so they go first.
@@ -225,5 +227,62 @@ describe("waitingDeskScans", () => {
   it("refuses anyone who isn't staff", async () => {
     auth.staff = false;
     await expect(waitingDeskScans()).rejects.toThrow("redirect /login");
+  });
+});
+
+// A scan checks in a climber with nothing in the way (#273). The issue number
+// stays out of test names (lint reads "#273" in a string as a color).
+describe("recordScan", () => {
+  it("checks in a ready climber, and keeps the scan so every desk hears who came in", async () => {
+    const id = await member();
+    auth.climberId = id;
+    expect(await recordScan()).toEqual({ ok: true, checkedIn: true, alreadyIn: false });
+
+    const visits = await db.checkIn.findMany({ where: { climberId: id } });
+    expect(visits.map((v) => v.method)).toEqual(["QR"]);
+    // Nobody at the desk did anything, so it isn't a desk attempt in the metrics.
+    expect(await db.checkInAttempt.count({ where: { gymId } })).toBe(0);
+
+    const [arrival] = await waitingDeskScans();
+    expect(arrival?.climber).toMatchObject({ id, checkedInByScan: true });
+    expect(arrival?.climber.checkedInAt).toBeDefined();
+  });
+
+  it("leaves a climber without a waiver for the desk, as before", async () => {
+    const id = await member();
+    await db.waiver.deleteMany({ where: { climberId: id } });
+    auth.climberId = id;
+    expect(await recordScan()).toEqual({ ok: true, checkedIn: false, alreadyIn: false });
+    expect(await db.checkIn.count({ where: { climberId: id } })).toBe(0);
+
+    const [arrival] = await waitingDeskScans();
+    expect(arrival?.climber).toMatchObject({ id, waiverStatus: "missing", checkedInByScan: false });
+    expect(arrival?.climber.checkedInAt).toBeUndefined();
+  });
+
+  it("doesn't check in twice: a repeat scan says they're already in", async () => {
+    const id = await member();
+    await checkIn(id, 30);
+    auth.climberId = id;
+    expect(await recordScan()).toEqual({ ok: true, checkedIn: false, alreadyIn: true });
+    expect(await db.checkIn.count({ where: { climberId: id } })).toBe(1);
+
+    const [arrival] = await waitingDeskScans();
+    expect(arrival?.climber).toMatchObject({ id, checkedInAt: "1:30 p.m.", checkedInByScan: false });
+  });
+
+  it("uses a punch when that's all they have", async () => {
+    const id = await member();
+    await db.pass.deleteMany({ where: { climberId: id } });
+    await db.pass.create({
+      data: { gymId, climberId: id, kind: "PUNCH", visitsLeft: 2, startsAt: new Date(NOW.getTime() - 1440 * MINUTE) },
+    });
+    auth.climberId = id;
+    expect(await recordScan()).toMatchObject({ checkedIn: true });
+    expect((await db.pass.findFirstOrThrow({ where: { climberId: id } })).visitsLeft).toBe(1);
+  });
+
+  it("does nothing without a signed-in climber", async () => {
+    expect(await recordScan()).toEqual({ ok: false });
   });
 });

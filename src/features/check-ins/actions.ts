@@ -4,6 +4,7 @@ import { getSessionClimberId } from "@/features/auth/queries";
 import { getStaffContext, requireStaff } from "@/features/auth/staff";
 import { formatTime } from "@/features/analytics/components/format";
 import { ACTIVE_WINDOW_MINUTES } from "@/features/analytics/config";
+import { saveCheckIn } from "@/features/climbers/check-in";
 import { getClimber, getClimberStatuses, getSavedCheckIns } from "@/features/climbers/queries";
 import type { Climber } from "@/features/climbers/types";
 import { getClimberLabels, getLabelsForClimbers } from "@/features/labels/queries";
@@ -39,6 +40,11 @@ export type ScannedClimber = {
    * so another check-in would be refused (a repeat scan). Absent otherwise.
    */
   checkedInAt?: string;
+  /**
+   * That check-in was made by this scan (#273): they were ready, so the scan
+   * checked them in. False for a repeat scan by someone already in.
+   */
+  checkedInByScan?: boolean;
   /** Their staff labels (#157), A to Z. Only ever sent to the desk. */
   labels: LabelView[];
 };
@@ -56,7 +62,12 @@ async function getGymForClimberId(climberId: string): Promise<string | null> {
 // only desk that can show them. (A staff login that also climbs somewhere else
 // used to send it to the gym they work at.) A real scanner will send the desk's
 // gym instead (#38).
-export async function recordScan(): Promise<{ ok: boolean }> {
+//
+// A climber with nothing in the way (a valid waiver, and a membership, day pass
+// or punch card, and not already in) is checked in right away (#273), with the
+// same rules as the desk (saveCheckIn). Anyone else waits for staff, as before.
+// The scan is kept either way, so every desk gets a toast saying who came in.
+export async function recordScan(): Promise<{ ok: boolean; checkedIn?: boolean; alreadyIn?: boolean }> {
   // The signed-in climber (demo cookie or their own login), so no further
   // access check is needed.
   const climberId = await getSessionClimberId();
@@ -65,7 +76,14 @@ export async function recordScan(): Promise<{ ok: boolean }> {
   if (!gymId) return { ok: false };
   await saveScan(gymId, climberId);
   logEvent("scan_saved", { gymId, climberId });
-  return { ok: true };
+  // Saved after the scan, so the desk can tell this check-in from an earlier
+  // one (a repeat scan).
+  const checkIn = await saveCheckIn(gymId, climberId, { method: "QR", finishScans: false });
+  return {
+    ok: true,
+    checkedIn: checkIn.ok,
+    alreadyIn: !checkIn.ok && checkIn.reason === "already_checked_in",
+  };
 }
 
 // The desk's view of a waiting scan: which scan, and the climber behind it.
@@ -135,6 +153,7 @@ async function waitingDeskScansNow(): Promise<DeskScan[]> {
         hasDayPass: climber.hasDayPass,
         punchesLeft: climber.punchesLeft,
         checkedInAt: checkedInAtLabel(latestCheckIn.get(climber.id), gym.timeZone),
+        checkedInByScan: (latestCheckIn.get(climber.id)?.getTime() ?? 0) >= scan.scannedAt.getTime(),
         labels: labels.get(climber.id) ?? [],
       },
     });
