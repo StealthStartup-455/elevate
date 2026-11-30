@@ -30,8 +30,13 @@ test("a climber finds a class on the calendar and signs up from its sheet", asyn
   const calendar = main.getByTestId("calendar");
   await expect(calendar.getByRole("button", { pressed: true })).toHaveAttribute("aria-current", "date");
 
-  // The seed puts classes over the next two weeks: pick the first day with one.
-  const dayWithClass = calendar.getByRole("button", { name: /\d+ class/ }).first();
+  // The seed puts classes over the next two weeks: pick the first day with one. Near the
+  // end of a month they are all in the next month, so go there when this one has none.
+  let dayWithClass = calendar.getByRole("button", { name: /\d+ class/ }).first();
+  if ((await dayWithClass.count()) === 0) {
+    await main.getByRole("button", { name: "Next month" }).click();
+    dayWithClass = calendar.getByRole("button", { name: /\d+ class/ }).first();
+  }
   const label = (await dayWithClass.getAttribute("aria-label"))!;
   await dayWithClass.click();
   await expect(dayWithClass).toHaveAttribute("aria-pressed", "true");
@@ -52,11 +57,14 @@ test("a climber finds a class on the calendar and signs up from its sheet", asyn
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toBeHidden();
 
-  // It goes a year ahead: eleven more months, then the arrow stops.
+  // It goes a year ahead: eleven more months, then the arrow stops. From the current month,
+  // which the class above may have moved us off.
+  const previous = calendar.getByRole("button", { name: "Previous month" });
+  while (await previous.isEnabled()) await previous.click();
   const next = calendar.getByRole("button", { name: "Next month" });
   for (let i = 0; i < 11; i++) await next.click();
   await expect(next).toBeDisabled();
-  await expect(calendar.getByRole("button", { name: "Previous month" })).toBeEnabled();
+  await expect(previous).toBeEnabled();
 
   // A reload keeps the calendar open.
   await page.reload();
