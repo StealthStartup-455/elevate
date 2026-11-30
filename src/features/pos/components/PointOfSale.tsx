@@ -143,8 +143,7 @@ function Pos({
           selected={selected}
           loadingName={loading?.name ?? null}
           loadError={loadError}
-          onUpdated={refreshSelected}
-        />
+          />
         <ProductPanel
           products={products}
           cart={cart}
