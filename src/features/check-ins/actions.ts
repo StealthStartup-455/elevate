@@ -102,9 +102,15 @@ export type BarcodeScan =
 
 // The desk camera read a barcode (#272). Same as "Simulate scan" after that:
 // the climber's scan waits at the desk, which shows the arrival toast and
-// Arrivals entry, and staff check them in. Staff only, and only for climbers
-// of the staff member's gym. A climber who already has a scan waiting isn't
-// added again, since the camera reads the barcode again and again while held up.
+// Arrivals entry. Staff only, and only for climbers of the staff member's gym.
+// A climber who already has a scan waiting isn't added again, since the camera
+// reads the barcode again and again while held up.
+//
+// The climber is at the desk camera, so with nothing in the way they're
+// checked in right away (#273), in any mode, with the desk's rules
+// (saveCheckIn). The toast then says "Checked in at …". Anyone else waits for
+// staff with a yellow toast. Tried on every read, not only a new scan: once
+// staff sort out a waiver, holding the barcode up again checks them in.
 export async function scanBarcode(text: string): Promise<BarcodeScan> {
   await requireStaff();
   const staff = await getStaffContext();
@@ -119,6 +125,7 @@ export async function scanBarcode(text: string): Promise<BarcodeScan> {
     await saveScan(staff.gymId, climber.id);
     logEvent("scan_saved", { gymId: staff.gymId, climberId: climber.id, source: "desk_camera" });
   }
+  await saveCheckIn(staff.gymId, climber.id, { method: "QR", finishScans: false });
   return { ok: true };
 }
 

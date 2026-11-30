@@ -244,6 +244,32 @@ describe("scanBarcode (the desk camera)", () => {
     expect(scans.map((s) => s.climber.id)).toEqual([climber]);
   });
 
+  it("checks in a ready climber at the camera, in any mode, and says so on the arrival", async () => {
+    const climber = await member();
+    auth.demo = false;
+    expect(await scanBarcode(await studentIdOf(climber))).toEqual({ ok: true });
+    expect((await db.checkIn.findMany({ where: { climberId: climber } })).map((v) => v.method)).toEqual(["QR"]);
+    const [arrival] = await waitingDeskScans();
+    expect(arrival?.climber).toMatchObject({ id: climber, checkedInByScan: true });
+    // Held up again: still one visit.
+    await scanBarcode(await studentIdOf(climber));
+    expect(await db.checkIn.count({ where: { climberId: climber } })).toBe(1);
+  });
+
+  it("leaves a climber without a waiver for staff, then checks them in once it's sorted", async () => {
+    const climber = await member();
+    const waiver = await db.waiver.findFirstOrThrow({ where: { climberId: climber } });
+    await db.waiver.delete({ where: { id: waiver.id } });
+    await scanBarcode(await studentIdOf(climber));
+    expect(await db.checkIn.count({ where: { climberId: climber } })).toBe(0);
+    const [waiting] = await waitingDeskScans();
+    expect(waiting?.climber).toMatchObject({ waiverStatus: "missing" });
+
+    await db.waiver.create({ data: { ...waiver, id: undefined } });
+    await scanBarcode(await studentIdOf(climber));
+    expect(await db.checkIn.count({ where: { climberId: climber } })).toBe(1);
+  });
+
   it("reads a lower case or spaced V number, and adds only one waiting scan", async () => {
     const climber = await member();
     const id = await studentIdOf(climber);

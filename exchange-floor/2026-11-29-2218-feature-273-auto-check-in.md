@@ -11,6 +11,7 @@
   - Moved the body of `checkInClimber` into `saveCheckIn` (`src/features/climbers/check-in.ts`), shared by the desk and scans.
 - **Files touched:** `src/features/climbers/check-in.ts` (new), `climbers/actions.ts`, `climbers/components/ManualCheckIn.tsx`, `check-ins/actions.ts`, `check-ins/scan-toast.ts`, `check-ins/components/DeskArrivals.tsx`, `check-ins/components/ScanButton.tsx`, check-ins README, tests (`scan-toast.test.ts`, `actions.db.test.ts`, `e2e/smoke.spec.ts`, `e2e/scan-delivery.spec.ts`).
 - **Decisions and why:**
+  - Combined with #272 (PR #279, Agam's always-on desk camera): `scanBarcode` also calls `saveCheckIn` after saving the scan, in any mode, because the climber is physically at the desk camera. This is the real-gym form of #273; the phone's Simulate scan only does it in demo mode.
   - The phone scan only checks in when `isDemoMode()` (PR #277 review, Seth): every climber has Simulate scan and nothing proves they're at the gym, so outside the demo a tap at home would check them in and use a punch. Real gyms auto check in from the desk camera; the desk's own scanner is #38.
   - `saveCheckIn` is a plain server module, not `"use server"`, so it isn't a public endpoint. Callers check who is asking and pass the gym.
   - A scan's own check-in keeps the `QrScan` row waiting (`finishScans: false`), so every desk still gets a toast. `waitingDeskScans` marks `checkedInByScan` when the latest check-in is at or after the scan. The toast's close clears it, as for repeat scans, and it never shows in Arrivals.
