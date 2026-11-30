@@ -13,11 +13,13 @@ import StatusPill from "@/components/ui/StatusPill";
 import LabelChips from "@/features/labels/components/LabelChips";
 import { finishDeskScan, waitingDeskScans, type DeskScan } from "../actions";
 import { playScanSound } from "../scan-sound";
+import { dismissScanError, useScanErrors, type ScanError } from "../scan-errors";
 import { initials, newArrivals, scanResult } from "../scan-toast";
 
 // Front desk arrivals (#225). When a climber scans on /me, every open desk
 // shows a small toast in the top-right corner with their name, picture (or
-// initials) and whether they're ready to check in, plus a ding or a buzz.
+// initials) and whether their scan checked them in (#273) or what stops them,
+// plus a ding or a buzz.
 // The toast never opens a dialog, takes focus or changes what staff are doing,
 // and it goes away after 10 seconds or when dismissed.
 //
@@ -58,6 +60,7 @@ export default function DeskArrivals() {
   const pathname = usePathname();
   const climberParam = useSearchParams().get("climber");
   const panelOpen = pathname === "/desk" && !!climberParam;
+  const errors = useScanErrors();
   const [waiting, setWaiting] = useState<DeskScan[]>([]);
   const [toasts, setToasts] = useState<string[]>([]); // scan ids, oldest first
   const [listAnchor, setListAnchor] = useState<HTMLElement | null>(null);
@@ -101,12 +104,16 @@ export default function DeskArrivals() {
           // held back, or it would pop up again late (it's in Arrivals).
           setToasts((t) => [...t, ...fresh.map((s) => s.scanId)].slice(-MAX_TOASTS));
         }
-        // One sound per new arrival, spaced out so two arrivals are two sounds.
-        // None for a repeat scan: nothing to do.
-        fresh
-          .map((s) => scanResult(s.climber))
-          .filter((r) => !r.alreadyIn)
-          .forEach((r, i) => playScanSound(r.ready ? "ding" : "buzz", i * 0.6));
+        // One sound per new arrival, spaced out so two arrivals are two sounds:
+        // a ding for someone their scan checked in (#273) or who is ready, a
+        // buzz for someone who isn't. None for a repeat scan: nothing to do.
+        const results = fresh.map((s) => scanResult(s.climber));
+        results
+          .filter((r) => r.checkedInNow || !r.alreadyIn)
+          .forEach((r, i) => playScanSound(r.checkedInNow || r.ready ? "ding" : "buzz", i * 0.6));
+        // Their scan saved a check-in: the Check-in page's list of today's
+        // visits shows it without a reload.
+        if (results.some((r) => r.checkedInNow)) router.refresh();
       } catch {
         // Offline or the server didn't answer: try again on the next tick.
       }
@@ -117,7 +124,7 @@ export default function DeskArrivals() {
       stopped = true;
       clearInterval(id);
     };
-  }, []);
+  }, [router]);
 
   // Nobody waiting: forget the list's anchor so the next arrival's toast shows.
   if (listAnchor && pending.length === 0) setListAnchor(null);
@@ -208,6 +215,16 @@ export default function DeskArrivals() {
         className="fixed right-4 top-16 flex w-80 max-w-full flex-col gap-2"
         sx={{ zIndex: (theme) => theme.zIndex.snackbar }}
       >
+        {errors.map((error) => (
+          <ErrorToast
+            key={error.id}
+            error={error}
+            onTryManual={() => {
+              dismissScanError(error.id);
+              router.push(`/desk?checkin=${encodeURIComponent(error.text || "1")}`);
+            }}
+          />
+        ))}
         {shown.map((scan) => (
           <ArrivalToast
             key={scan.scanId}
@@ -254,7 +271,8 @@ function ArrivalToast({
       className="flex gap-3 p-3"
       sx={{
         borderLeft: 4,
-        borderColor: result.ready || result.alreadyIn ? "success.main" : "error.main",
+        // Yellow when something stops them (waiver, membership): staff can sort it out.
+        borderColor: result.ready || result.alreadyIn ? "success.main" : "warning.main",
       }}
       // Moving the pointer onto it pauses; a toast that appears under a
       // pointer resting there doesn't, or it would never go.
@@ -271,7 +289,7 @@ function ArrivalToast({
         </Typography>
         <LabelChips labels={scan.climber.labels} max={ARRIVAL_LABELS} />
         <Box>
-          <StatusPill status={result.ready || result.alreadyIn ? "ok" : "bad"} label={result.label} />
+          <StatusPill status={result.ready || result.alreadyIn ? "ok" : "warn"} label={result.label} />
         </Box>
         {result.reasons.map((r) => (
           <Typography key={r} variant="body">
@@ -286,6 +304,40 @@ function ArrivalToast({
         </Box>
       </Box>
       <IconButton size="small" aria-label={`Dismiss ${scan.climber.name}`} onClick={onDismiss} className="self-start">
+        <span aria-hidden="true">✕</span>
+      </IconButton>
+    </Paper>
+  );
+}
+
+// A barcode the desk camera couldn't use (#272): red, one short line, and a way
+// to Check in with the same text typed in. Goes after 10 seconds.
+function ErrorToast({ error, onTryManual }: { error: ScanError; onTryManual: () => void }) {
+  useEffect(() => {
+    playScanSound("buzz");
+    const id = setTimeout(() => dismissScanError(error.id), TOAST_MS);
+    return () => clearTimeout(id);
+  }, [error.id]);
+
+  return (
+    <Paper
+      role="alert"
+      elevation={6}
+      className="flex gap-3 p-3"
+      sx={{ borderLeft: 4, borderColor: "error.main" }}
+    >
+      <Box className="flex min-w-0 flex-1 flex-col gap-1">
+        <Typography variant="cardTitle" component="p">
+          Can&apos;t scan
+        </Typography>
+        <Typography variant="body">{error.message}</Typography>
+        <Box className="mt-1">
+          <Button size="small" variant="outlined" onClick={onTryManual}>
+            Try Manual Check In
+          </Button>
+        </Box>
+      </Box>
+      <IconButton size="small" aria-label="Dismiss scan error" onClick={() => dismissScanError(error.id)} className="self-start">
         <span aria-hidden="true">✕</span>
       </IconButton>
     </Paper>

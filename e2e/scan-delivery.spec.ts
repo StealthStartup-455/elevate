@@ -96,14 +96,16 @@ test("two quick scans are two toasts, and neither replaces the other", async ({ 
   const phoneA = await newPage(browser, true);
   const phoneB = await newPage(browser, true);
   await logIn(desk, "desk", /\/desk/);
-  await logIn(phoneA, "demo-valid-active", /\/me/);
+  // Neither is ready: a ready climber's scan checks them in (#273), and the
+  // smoke test needs Demo Valid-Active still out for its first scan.
+  await logIn(phoneA, "demo-valid-none", /\/me/);
   await logIn(phoneB, "demo-missing-none", /\/me/);
 
   await scan(phoneA);
   await scan(phoneB);
-  await expect(arrivalToast(desk, "Demo Valid-Active")).toContainText("Ready to check in", { timeout: 20_000 });
-  await expect(arrivalToast(desk, "Demo Missing-None")).toContainText("Can't check in yet", { timeout: 20_000 });
-  await clearArrival(desk, "Demo Valid-Active");
+  await expect(arrivalToast(desk, "Demo Valid-None")).toContainText("No membership", { timeout: 20_000 });
+  await expect(arrivalToast(desk, "Demo Missing-None")).toContainText("No waiver signed", { timeout: 20_000 });
+  await clearArrival(desk, "Demo Valid-None");
   await clearArrival(desk, "Demo Missing-None");
 });
 

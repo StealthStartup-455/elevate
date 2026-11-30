@@ -6,6 +6,7 @@ import Logo from "@/components/ui/Logo";
 import NavLink from "@/components/ui/NavLink";
 import LogoutButton from "@/features/auth/components/LogoutButton";
 import DeskArrivals from "@/features/check-ins/components/DeskArrivals";
+import DeskCamera from "@/features/check-ins/components/DeskCamera";
 import { requireStaff } from "@/features/auth/staff";
 import { canSeeMetrics } from "@/features/metrics/queries";
 import { isPosEnabled } from "@/features/pos/queries";
@@ -38,6 +39,7 @@ export default function DeskLayout({ children }: LayoutProps<"/desk">) {
             </div>
           </nav>
           <main className="p-4 sm:p-6">{children}</main>
+          <DeskCamera />
           <AppVersion />
         </div>
       </StaffOnly>
