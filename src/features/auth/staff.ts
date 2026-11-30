@@ -1,8 +1,9 @@
 import type { StaffRole } from "@/generated/prisma/client";
 import { redirect } from "next/navigation";
 import { getGym } from "@/lib/gym";
+import { isManagerRole } from "./roles";
 import { findDemoStaffSession, getCurrentUser, getSessionClimberId } from "./queries";
-import { getDemoDeskSession, hasDemoDeskSession } from "./session";
+import { getDemoDeskRole, getDemoDeskSession, hasDemoDeskSession } from "./session";
 
 // The staff check for everything under /desk. The proxy only checks that
 // someone is signed in, and a check in the desk layout alone isn't enough: a
@@ -19,7 +20,7 @@ export type StaffContext = {
 export async function getStaffContext(): Promise<StaffContext | null> {
   if (await hasDemoDeskSession()) {
     const gym = await getGym();
-    return { id: null, gymId: gym.id, role: "DESK" };
+    return { id: null, gymId: gym.id, role: await getDemoDeskRole() };
   }
   const owner = await findDemoStaffSession(await getDemoDeskSession());
   if (owner) return owner;
@@ -35,6 +36,12 @@ export async function hasStaffRole(...roles: StaffRole[]): Promise<boolean> {
 
 export async function requireStaffRole(...roles: StaffRole[]): Promise<void> {
   if (!(await hasStaffRole(...roles))) redirect("/login");
+}
+
+// A manager or owner (#254). Server actions are public URLs, so each
+// manager-only action checks this itself, not only the page that shows it.
+export async function isManager(): Promise<boolean> {
+  return isManagerRole((await getStaffContext())?.role);
 }
 
 export async function isStaff(): Promise<boolean> {

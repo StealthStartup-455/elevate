@@ -1,4 +1,4 @@
-// Elevate database. Eighteen tables.
+// Elevate database. Twenty-three tables.
 //
 // Rules every table follows:
 // - Every table except Gym has a gymId, so each gym only sees its own rows.
@@ -49,27 +49,35 @@ model Gym {
   classTypes      ClassType[]
   classes         GymClass[]
   classBookings   ClassBooking[]
+  checkInAttempts CheckInAttempt[]
+  labels          GymLabel[]
+  climberLabels   ClimberLabel[]
+  staffShifts     StaffShift[]
 }
 
 // Someone who works at the gym and logs in to the desk app.
 // Their email lives on their Supabase login, so it isn't stored twice here.
 model Staff {
-  id         String    @id @default(uuid())
-  gymId      String
-  authUserId String // their Supabase login
-  demoEmail  String?   @unique // local-demo owner login; never used outside demo mode
+  id               String    @id @default(uuid())
+  gymId            String
+  authUserId       String // their Supabase login
+  demoEmail        String?   @unique // local-demo owner login; never used outside demo mode
   demoPasswordHash String? // local-demo owner password, stored only as a hash
-  name       String
-  role       StaffRole @default(DESK)
-  active     Boolean   @default(true) // switch off when someone leaves
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  name             String
+  role             StaffRole @default(DESK)
+  active           Boolean   @default(true) // switch off when someone leaves
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  gym             Gym       @relation(fields: [gymId], references: [id])
+  gym             Gym            @relation(fields: [gymId], references: [id])
   climbersCreated Climber[]
   checkIns        CheckIn[]
   sales           Sale[]
   passesRevoked   Pass[]
+  labelsCreated   GymLabel[]     @relation("LabelCreatedBy")
+  labelsAdded     ClimberLabel[] @relation("LabelAddedBy")
+  labelsRemoved   ClimberLabel[] @relation("LabelRemovedBy")
+  shifts          StaffShift[]
 
   @@unique([id, gymId])
   @@unique([gymId, authUserId])
@@ -101,6 +109,7 @@ model Climber {
   sales          Sale[]
   classBookings  ClassBooking[]
   bankAccount    BankAccount?
+  labels         ClimberLabel[]
 
   @@unique([id, gymId])
   @@unique([gymId, externalId])
@@ -238,6 +247,28 @@ model CheckIn {
 // desk takes it once and shows the popup. Kept in the database (not server
 // memory) so it works when the app runs on several servers, and so two
 // climbers scanning at once both reach the desk. Taken scans are kept.
+// One try at checking a climber in at the desk, saved or not, for the value
+// proposition metrics (#251): how long the desk took, how staff found the
+// climber, and what blocked them. Ids and reason codes only, never names. Not
+// linked to the climber row, so a staging reset or a deleted climber never
+// trips over it; the seed clears a gym's rows with its climbers.
+model CheckInAttempt {
+  id         String         @id @default(uuid())
+  gymId      String
+  climberId  String? // the climber's id, for counting; no relation on purpose
+  source     CheckInSource
+  outcome    CheckInOutcome
+  reason     String? // a refusal code ("waiver_missing"), or what blocked them before it was sorted out
+  wasBlocked Boolean        @default(false) // the climber couldn't be checked in when staff picked them
+  elapsedMs  Int? // from opening the Check in dialog to this outcome; empty when not timed
+  createdAt  DateTime       @default(now())
+
+  // Metric rows go with their gym, so deleting a gym never trips over them.
+  gym Gym @relation(fields: [gymId], references: [id], onDelete: Cascade)
+
+  @@index([gymId, createdAt])
+}
+
 model QrScan {
   id        String    @id @default(uuid())
   gymId     String
@@ -380,8 +411,10 @@ model GymEvent {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  gym Gym @relation(fields: [gymId], references: [id])
+  gym    Gym          @relation(fields: [gymId], references: [id])
+  shifts StaffShift[]
 
+  @@unique([id, gymId]) // so a staff shift can't point at another gym's event
   @@index([gymId, startsAt])
 }
 
@@ -398,8 +431,10 @@ model SetChange {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  gym Gym @relation(fields: [gymId], references: [id])
+  gym    Gym          @relation(fields: [gymId], references: [id])
+  shifts StaffShift[]
 
+  @@unique([id, gymId]) // so a staff shift can't point at another gym's wall
   @@index([gymId, startsAt])
 }
 
@@ -445,6 +480,7 @@ model GymClass {
   gym       Gym            @relation(fields: [gymId], references: [id])
   classType ClassType?     @relation(fields: [classTypeId, gymId], references: [id, gymId], onDelete: Restrict)
   bookings  ClassBooking[]
+  shifts    StaffShift[]
 
   @@unique([id, gymId])
   @@index([gymId, startsAt])
@@ -467,6 +503,50 @@ model ClassBooking {
 
   @@unique([classId, climberId])
   @@index([gymId, climberId])
+}
+
+// A label the desk can put on a customer, like "Ask for ID" (#157). One row
+// per wording in a gym: staff pick an existing one or type a new one. Staff
+// only; climbers never see labels.
+model GymLabel {
+  id          String   @id @default(uuid())
+  gymId       String
+  name        String // as staff typed it, tidied: "Must retest belay"
+  key         String // the name in lower case, so "ask for id" finds "Ask for ID"
+  createdById String? // who first typed it; empty for the shared demo desk login
+  active      Boolean  @default(true) // switched off instead of deleted; an inactive label can't be added and doesn't show
+  createdAt   DateTime @default(now())
+
+  gym           Gym            @relation(fields: [gymId], references: [id])
+  createdBy     Staff?         @relation("LabelCreatedBy", fields: [createdById, gymId], references: [id, gymId], onDelete: Restrict)
+  climberLabels ClimberLabel[]
+
+  @@unique([id, gymId])
+  @@unique([gymId, key])
+}
+
+// One label on one customer. Taking it off sets removedAt (nothing is
+// deleted); putting it back clears removedAt on the same row, so only the
+// latest add and removal are remembered. One row per customer and label, so
+// two desks pressing at once can't make a duplicate.
+model ClimberLabel {
+  id          String    @id @default(uuid())
+  gymId       String
+  climberId   String
+  labelId     String
+  addedAt     DateTime  @default(now())
+  addedById   String? // empty for the shared demo desk login
+  removedAt   DateTime? // empty while the label is on
+  removedById String? // empty while on, or for the shared demo desk login
+
+  gym       Gym      @relation(fields: [gymId], references: [id])
+  climber   Climber  @relation(fields: [climberId, gymId], references: [id, gymId], onDelete: Restrict)
+  label     GymLabel @relation(fields: [labelId, gymId], references: [id, gymId], onDelete: Restrict)
+  addedBy   Staff?   @relation("LabelAddedBy", fields: [addedById, gymId], references: [id, gymId], onDelete: Restrict)
+  removedBy Staff?   @relation("LabelRemovedBy", fields: [removedById, gymId], references: [id, gymId], onDelete: Restrict)
+
+  @@unique([climberId, labelId])
+  @@index([gymId, climberId, removedAt])
 }
 
 enum GymSystem {
@@ -494,6 +574,41 @@ enum SaleStatus {
   VOIDED
 }
 
+// Who works when (#249): a desk shift, coaching, teaching a class, setting a wall or running an
+// event. A shift for a class, event or set change links to it, so the desk calendar shows who is
+// on it. Canceled, never deleted.
+model StaffShift {
+  id          String    @id @default(uuid())
+  gymId       String
+  staffId     String
+  kind        ShiftKind
+  startsAt    DateTime
+  endsAt      DateTime
+  classId     String? // the class they teach
+  eventId     String? // the event they run
+  setChangeId String? // the wall they set
+  note        String? // "Belay tests", "Closing"
+  canceledAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  gym       Gym        @relation(fields: [gymId], references: [id])
+  staff     Staff      @relation(fields: [staffId, gymId], references: [id, gymId], onDelete: Restrict)
+  class     GymClass?  @relation(fields: [classId, gymId], references: [id, gymId], onDelete: Restrict)
+  event     GymEvent?  @relation(fields: [eventId, gymId], references: [id, gymId], onDelete: Restrict)
+  setChange SetChange? @relation(fields: [setChangeId, gymId], references: [id, gymId], onDelete: Restrict)
+
+  @@index([gymId, startsAt])
+}
+
+enum ShiftKind {
+  DESK // front desk
+  COACHING // coaching a team or a private lesson
+  CLASS // teaching a class
+  SETTING // setting routes
+  EVENT // running an event
+}
+
 enum StaffRole {
   DESK
   MANAGER
@@ -510,6 +625,19 @@ enum SignerRelation {
   SELF
   PARENT
   GUARDIAN
+}
+
+// How staff found the climber they tried to check in (#251).
+enum CheckInSource {
+  CAMERA // the desk camera read their barcode
+  SEARCH // typed a name, phone or V number
+  CLIMBER_PAGE // from the climber's panel or page (an arrival, a customer)
+}
+
+enum CheckInOutcome {
+  CHECKED_IN
+  REFUSED // the server turned it away
+  GAVE_UP // staff closed the dialog without checking them in
 }
 
 enum CheckInMethod {

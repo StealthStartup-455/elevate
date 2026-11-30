@@ -24,12 +24,25 @@ const screens: { user?: string; paths: string[]; phone: boolean }[] = [
       "/desk/pos",
       "/desk/customers",
       "/desk/customers/new",
+      "/desk/events/calendar",
       "/desk/events/hours",
       "/desk/events/class-types",
       "/desk/events/classes",
       "/desk/events/set-changes",
       "/desk/events/announcements",
       "/desk/waivers",
+    ],
+    phone: false,
+  },
+  // The metrics page is for managers and owners (#251), and so are the hours, class
+  // types and events forms (#254); desk staff see those pages read only.
+  {
+    user: "manager",
+    paths: [
+      "/desk/metrics",
+      "/desk/events/hours",
+      "/desk/events/class-types",
+      "/desk/events/announcements",
       "/desk/waivers/edit",
     ],
     phone: false,

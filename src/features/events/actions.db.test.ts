@@ -8,7 +8,8 @@ import { randomStudentId } from "@/features/climbers/student-id";
 
 const SLUG = "test-calendar";
 const OTHER_SLUG = "test-calendar-other";
-const session = vi.hoisted(() => ({ climberId: null as string | null, staff: false }));
+// role: the staff member's, when staff is true (#254: hours, events and class types are for managers).
+const session = vi.hoisted(() => ({ climberId: null as string | null, staff: false, role: "MANAGER" as "DESK" | "MANAGER" }));
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -30,8 +31,9 @@ vi.mock("@/features/auth/staff", () => ({
   },
   getStaffContext: async () =>
     session.staff
-      ? { id: null, gymId: (await db.gym.findUniqueOrThrow({ where: { slug: SLUG } })).id, role: "DESK" }
+      ? { id: null, gymId: (await db.gym.findUniqueOrThrow({ where: { slug: SLUG } })).id, role: session.role }
       : null,
+  isManager: async () => session.staff && session.role === "MANAGER",
 }));
 vi.mock("@/lib/log", () => ({ logEvent: vi.fn() }));
 vi.mock("@/lib/gym", () => ({
@@ -70,6 +72,7 @@ beforeAll(async () => {
 beforeEach(() => {
   session.climberId = null;
   session.staff = false;
+  session.role = "MANAGER";
 });
 
 afterAll(async () => {
@@ -214,6 +217,40 @@ describe("staff keeping the calendar", () => {
   it("is staff only", async () => {
     await expect(actions.saveOpeningHours(week())).rejects.toThrow("redirect /login");
     await expect(actions.addEvent({ title: "Comp", startsAt: "2030-01-01T10:00" })).rejects.toThrow("redirect /login");
+  });
+
+  it("lets desk staff see the calendar but not change hours, events or class types", async () => {
+    session.staff = true;
+    session.role = "DESK";
+    const managersOnly = { ok: false, message: "Only managers and owners can change this." };
+    const start = new Date(Date.now() + 72 * HOUR).toISOString().slice(0, 16);
+    const day = new Date(Date.now() + 48 * HOUR).toISOString().slice(0, 10);
+    expect(await actions.saveOpeningHours(week())).toEqual(managersOnly);
+    expect(await actions.addSpecialHours({ date: day, closed: true })).toEqual(managersOnly);
+    expect(await actions.addEvent({ title: "Desk comp", startsAt: start })).toEqual(managersOnly);
+    expect(await actions.addClassType({ name: "Desk class", durationMinutes: "60", capacity: "8" })).toEqual(managersOnly);
+    expect(await db.openingHours.count({ where: { gymId } })).toBe(0);
+    expect(await db.gymEvent.count({ where: { gymId, title: "Desk comp" } })).toBe(0);
+    expect(await db.classType.count({ where: { gymId, name: "Desk class" } })).toBe(0);
+
+    // Made by a manager: desk staff can't cancel it, and still see it.
+    const event = await db.gymEvent.create({ data: { gymId, title: "Manager comp", startsAt: new Date(start) } });
+    const special = await db.specialHours.create({ data: { gymId, date: new Date(`${day}T00:00:00Z`), closed: true } });
+    const classType = await db.classType.create({ data: { gymId, name: "Manager class", durationMinutes: 60, capacity: 8 } });
+    expect(await actions.cancelCalendarItem("event", event.id)).toEqual(managersOnly);
+    expect(await actions.cancelCalendarItem("classType", classType.id)).toEqual(managersOnly);
+    expect(await actions.removeSpecialHours(special.id)).toEqual(managersOnly);
+    expect(await actions.updateClassType(classType.id, { name: "Renamed", durationMinutes: "60", capacity: "8" })).toEqual(
+      managersOnly,
+    );
+    expect((await db.gymEvent.findUniqueOrThrow({ where: { id: event.id } })).canceledAt).toBeNull();
+    expect((await db.classType.findUniqueOrThrow({ where: { id: classType.id } })).active).toBe(true);
+    expect((await db.specialHours.findUniqueOrThrow({ where: { id: special.id } })).removedAt).toBeNull();
+    expect((await queries.getDeskEvents()).map((e) => e.title)).toContain("Manager comp");
+
+    await db.gymEvent.delete({ where: { id: event.id } });
+    await db.specialHours.delete({ where: { id: special.id } });
+    await db.classType.delete({ where: { id: classType.id } });
   });
 
   it("saves the week, and climbers see it", async () => {
@@ -371,5 +408,77 @@ describe("class types and the sessions scheduled from them", () => {
       expect(await actions.addClass({ classTypeId: id, startsAt: later(48) })).toEqual({ ok: false, message: "Pick a class type." });
     }
     expect(await actions.updateClassType(theirs.id, type)).toEqual({ ok: false, message: "That class type doesn't exist." });
+  });
+});
+
+describe("the desk's month calendar", () => {
+  it("is staff only", async () => {
+    await expect(queries.getDeskCalendar(undefined)).rejects.toThrow("redirect /login");
+  });
+
+  it("shows the gym's own month with who signed up, on the gym's clock", async () => {
+    session.staff = true;
+    // 8 PM on May 10, 2031 in Vancouver: already May 11 in UTC.
+    const startsAt = new Date("2031-05-11T03:00:00Z");
+    const shared = { startsAt, durationMinutes: 60, capacity: 4 };
+    const mine = await db.gymClass.create({ data: { gymId, title: "Evening", instructor: "Sam", ...shared } });
+    const theirs = await db.gymClass.create({ data: { gymId: otherGymId, title: "Theirs", ...shared } });
+    await db.classBooking.createMany({
+      data: [
+        { gymId, classId: mine.id, climberId: climbers[0] },
+        { gymId, classId: mine.id, climberId: climbers[1], canceledAt: new Date() },
+        { gymId: otherGymId, classId: theirs.id, climberId: otherClimber },
+      ],
+    });
+    await db.gymEvent.createMany({
+      data: [
+        { gymId, title: "Fest", startsAt: new Date("2031-04-30T17:00:00Z"), endsAt: new Date("2031-05-02T21:00:00Z") },
+        { gymId, title: "Off", startsAt: new Date("2031-05-20T17:00:00Z"), canceledAt: new Date() },
+        { gymId: otherGymId, title: "Their event", startsAt: new Date("2031-05-20T17:00:00Z") },
+      ],
+    });
+    await db.setChange.createMany({
+      data: [
+        { gymId, wall: "Cave", startsAt: new Date("2031-05-31T16:00:00Z"), endsAt: new Date("2031-06-02T16:00:00Z") },
+        { gymId: otherGymId, wall: "Their wall", startsAt: new Date("2031-05-10T16:00:00Z"), endsAt: new Date("2031-05-10T20:00:00Z") },
+      ],
+    });
+    await db.specialHours.create({
+      data: { gymId, date: new Date("2031-05-19T00:00:00Z"), closed: true, note: "Victoria Day" },
+    });
+    await db.specialHours.create({
+      data: { gymId: otherGymId, date: new Date("2031-05-21T00:00:00Z"), closed: true, note: "Their closure" },
+    });
+
+    const calendar = (await queries.getDeskCalendar("2031-05-10"))!;
+    expect(calendar.month).toBe("2031-05");
+    expect(calendar.days).toHaveLength(31);
+    const on = (day: string) => calendar.days.find((d) => d.day === day)!;
+
+    expect(on("2031-05-10").items).toEqual([
+      expect.objectContaining({
+        kind: "class",
+        title: "Evening",
+        time: "8 PM – 9 PM",
+        classInfo: { instructor: "Sam", capacity: 4, signedUp: [{ climberId: climbers[0], name: "Ana Test" }] },
+      }),
+    ]);
+    expect(on("2031-05-11").items).toEqual([]);
+    // Over several days, and from the month before or into the month after.
+    expect(on("2031-05-01").items.map((i) => `${i.title} ${i.time}`)).toEqual(["Fest All day"]);
+    expect(on("2031-05-02").items.map((i) => `${i.title} ${i.time}`)).toEqual(["Fest Until 2 PM"]);
+    expect(on("2031-05-31").items.map((i) => `${i.title} ${i.time}`)).toEqual(["Cave From 9 AM"]);
+    expect(on("2031-05-20").items.map((i) => [i.title, i.canceled])).toEqual([["Off", true]]);
+    expect(on("2031-05-19")).toMatchObject({ closed: true, special: true, note: "Victoria Day" });
+    expect(on("2031-05-21")).toMatchObject({ special: false, note: null });
+
+    const june = (await queries.getDeskCalendar("2031-06-15"))!;
+    expect(june.days.filter((d) => d.items.length).map((d) => d.day)).toEqual(["2031-06-01", "2031-06-02"]);
+  });
+
+  it("opens on this month when the day isn't a date", async () => {
+    session.staff = true;
+    const calendar = (await queries.getDeskCalendar("not-a-day"))!;
+    expect(calendar.today.startsWith(calendar.month)).toBe(true);
   });
 });
