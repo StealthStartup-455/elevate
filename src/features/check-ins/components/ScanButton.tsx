@@ -26,7 +26,7 @@ type Props = {
 };
 
 export default function ScanButton(props: Props) {
-  const [step, setStep] = useState<"idle" | "processing" | "done" | "error" | "offline">("idle");
+  const [step, setStep] = useState<"idle" | "processing" | "done" | "checkedIn" | "alreadyIn" | "error" | "offline">("idle");
   const issues = climberScanMessages(props);
 
   // After the spinner has shown for 3 seconds, tell the server about the
@@ -36,7 +36,8 @@ export default function ScanButton(props: Props) {
     const timer = setTimeout(async () => {
       try {
         const result = await recordScan();
-        setStep(result.ok ? "done" : "error");
+        // Nothing in the way: the scan checked them in (#273).
+        setStep(!result.ok ? "error" : result.checkedIn ? "checkedIn" : result.alreadyIn ? "alreadyIn" : "done");
       } catch {
         // Offline or the server didn't answer: say so, rather than let the
         // whole page fail (#130).
@@ -73,6 +74,18 @@ export default function ScanButton(props: Props) {
               ? "Couldn't reach the gym. Check your connection and try again."
               : "Something went wrong. Please log in again and try once more."}
           </Alert>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="contained" onClick={() => setStep("idle")}>
+            Back to menu
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={step === "checkedIn" || step === "alreadyIn"} onClose={() => setStep("idle")}>
+        <DialogTitle>{step === "alreadyIn" ? "You're already checked in" : "You're checked in"}</DialogTitle>
+        <DialogContent>
+          <Typography>Have a good climb!</Typography>
         </DialogContent>
         <DialogActions>
           <Button variant="contained" onClick={() => setStep("idle")}>
