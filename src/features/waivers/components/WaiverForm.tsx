@@ -26,12 +26,14 @@ type Props = {
   climber: { id: string; fullName: string; dateOfBirth: string; isMinor: boolean };
   /** They signed before, but it ran out or the gym changed the wording. */
   expired: boolean;
+  /** Still valid but running out within a week ("Friday"): signing now renews it (#198). */
+  expiresWhen?: string;
 };
 
 // The customer signs the gym's waiver: read it, tick each rule, (a parent or
 // guardian for a minor), give an emergency contact, draw their signature and
 // agree it's their signature. One form, so it posts like any other.
-export default function WaiverForm({ template, climber, expired }: Props) {
+export default function WaiverForm({ template, climber, expired, expiresWhen }: Props) {
   const [state, formAction, pending] = useActionState<WaiverFormState, FormData>(submitWaiver, {
     status: "idle",
   });
@@ -60,6 +62,10 @@ export default function WaiverForm({ template, climber, expired }: Props) {
       {expired ? (
         <Alert severity="warning">
           Your waiver has expired or the gym has updated it. Please read and sign it again.
+        </Alert>
+      ) : expiresWhen ? (
+        <Alert severity="warning">
+          Your waiver runs out {expiresWhen}. Sign it again now to keep climbing without a hold-up.
         </Alert>
       ) : null}
 

@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getStaffContext } from "@/features/auth/staff";
+import { gymDay, waiverExpiresWhen } from "@/features/check-ins/day";
 import { formatPhone } from "@/features/climbers/phone";
 import { summarizeWaiver, type WaiverSummary } from "@/features/climbers/status";
 import { db } from "@/lib/db";
@@ -57,7 +58,7 @@ export async function getCurrentWaiverTemplate(climberId: string): Promise<Waive
  */
 export async function getWaiverStatus(
   climberId: string,
-): Promise<WaiverSummary & { waiverId?: string }> {
+): Promise<WaiverSummary & { waiverId?: string; expiresWhen?: string }> {
   await connection();
   if (!UUID.test(climberId)) return { status: "missing" };
   const climber = await db.climber.findUnique({ where: { id: climberId }, select: { gymId: true } });
@@ -68,8 +69,11 @@ export async function getWaiverStatus(
     orderBy: { signedAt: "desc" },
     select: { id: true, signedAt: true, version: true },
   });
-  const summary = summarizeWaiver(latest ?? undefined, gym.waiverVersion, new Date(), gym.timeZone);
-  return { ...summary, waiverId: latest?.id };
+  const now = new Date();
+  const summary = summarizeWaiver(latest ?? undefined, gym.waiverVersion, now, gym.timeZone);
+  // Running out within a week: the sign pages let them renew early (#198).
+  const expiresWhen = waiverExpiresWhen(summary, gymDay(now, gym.timeZone)) ?? undefined;
+  return { ...summary, waiverId: latest?.id, expiresWhen };
 }
 
 export type SignedWaiverView = {
@@ -114,6 +118,11 @@ export type StaffWaiverPanel = WaiverSummary & {
   /** When the latest waiver was signed, as a date in the gym's time zone. */
   signedOn?: string;
   version?: string;
+  /**
+   * When a valid waiver runs out ("Friday", "Dec 4"), if that's within a week
+   * in the gym's time zone, so the desk can renew it first (#198).
+   */
+  expiresWhen?: string;
 };
 
 /**
@@ -132,8 +141,11 @@ export async function getStaffWaiverPanel(climberId: string): Promise<StaffWaive
     orderBy: { signedAt: "desc" },
     select: { id: true, signedAt: true, version: true },
   });
+  const now = new Date();
+  const summary = summarizeWaiver(latest ?? undefined, gym.waiverVersion, now, gym.timeZone);
   return {
-    ...summarizeWaiver(latest ?? undefined, gym.waiverVersion, new Date(), gym.timeZone),
+    ...summary,
+    expiresWhen: waiverExpiresWhen(summary, gymDay(now, gym.timeZone)) ?? undefined,
     waiverId: latest?.id,
     signedOn: latest
       ? new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: gym.timeZone }).format(latest.signedAt)

@@ -172,6 +172,17 @@ function whenWaiverExpires(expiresOn: string, days: number): string {
   );
 }
 
+/**
+ * When a valid waiver runs out, in words ("today", "tomorrow", "Friday",
+ * "Dec 4"), if that's within WAIVER_WARNING_DAYS of the gym's `today`; null
+ * otherwise. One rule for the Check-in table and the desk's renew prompts
+ * (#198), so they always agree.
+ */
+export function waiverExpiresWhen(waiver: WaiverSummary, today: string): string | null {
+  const days = expiresSoon(waiver, today);
+  return days === null ? null : whenWaiverExpires(waiver.expiresOn!, days);
+}
+
 export type RowFacts = {
   /** The pass that let them in (badgeAt). */
   badge: Badge;
@@ -195,10 +206,8 @@ export type RowFacts = {
 export function rowMessage(r: RowFacts): Label {
   if (r.waiver.status === "missing") return { text: "No waiver", tone: "error" };
   if (r.waiver.status === "expired") return { text: "Waiver expired", tone: "error" };
-  const days = expiresSoon(r.waiver, r.today);
-  if (days !== null) {
-    return { text: `Waiver expires ${whenWaiverExpires(r.waiver.expiresOn!, days)}`, tone: "warning" };
-  }
+  const when = waiverExpiresWhen(r.waiver, r.today);
+  if (when !== null) return { text: `Waiver expires ${when}`, tone: "warning" };
   if (r.badge === "NO_PASS") return { text: "No pass", tone: "error" };
   if (r.badge === "EMPLOYEE") return { text: "Employee access", tone: "normal" };
   const countsPunches = r.badge === "PUNCH_CARD" && r.latestVisit;

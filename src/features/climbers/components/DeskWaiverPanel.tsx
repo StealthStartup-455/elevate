@@ -4,6 +4,7 @@ import type { StaffWaiverPanel } from "@/features/waivers/queries";
 import { formatDate } from "../format";
 import type { WaiverStatus } from "../types";
 import DeskWaiverDialog from "@/features/waivers/components/DeskWaiverDialog";
+import LinkButton from "./LinkButton";
 
 const PILL: Record<WaiverStatus, { status: Status; label: string }> = {
   valid: { status: "ok", label: "Valid" },
@@ -27,8 +28,11 @@ function Fact({ label, value }: { label: string; value: string }) {
 // The waiver on a climber's page at the desk (#147): its status first, then
 // when it was signed, when it runs out and which wording, and a way to read
 // it. Expired and missing get the same panel with their own status.
-export default function DeskWaiverPanel({ waiver }: { waiver: StaffWaiverPanel }) {
-  const pill = PILL[waiver.status];
+// A waiver running out within a week says when (#198). The climber renews it on
+// their phone; signing here, on a screen turned to them, is the fallback.
+export default function DeskWaiverPanel({ waiver, climberId }: { waiver: StaffWaiverPanel; climberId: string }) {
+  const pill = waiver.expiresWhen ? { status: "warn" as const, label: `Expires ${waiver.expiresWhen}` } : PILL[waiver.status];
+  const sign = waiver.expiresWhen ? "Sign here" : waiver.status === "valid" ? null : "Sign waiver";
   return (
     <div className="flex flex-col gap-2 rounded-md border border-line p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -49,9 +53,19 @@ export default function DeskWaiverPanel({ waiver }: { waiver: StaffWaiverPanel }
       ) : (
         <Typography variant="secondary">They haven&apos;t signed a waiver yet.</Typography>
       )}
-      {waiver.waiverId ? (
-        <div>
-          <DeskWaiverDialog waiverId={waiver.waiverId} />
+      {waiver.expiresWhen ? (
+        <Typography variant="secondary">
+          Ask them to renew it on their phone before then, or sign it with them here.
+        </Typography>
+      ) : null}
+      {waiver.waiverId || sign ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {sign ? (
+            <LinkButton href={`/desk/customers/${climberId}/waiver`} variant="outlined" size="small">
+              {sign}
+            </LinkButton>
+          ) : null}
+          {waiver.waiverId ? <DeskWaiverDialog waiverId={waiver.waiverId} /> : null}
         </div>
       ) : null}
     </div>

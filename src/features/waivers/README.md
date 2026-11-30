@@ -20,6 +20,7 @@ Elevate's own waiver tool (#35). Climbers sign the gym's waiver on `/me/waiver`;
 - A gym's wording (`WaiverTemplate`) is never edited once published. New wording is a new version, and `Gym.waiverVersion` points at it.
 - A signed `Waiver` is never edited or deleted. It saves the template, its hash, the signer, the signature, the login, IP and user agent.
 - Under 19 (`ADULT_AGE`), a parent or guardian signs.
+- A waiver running out within a week (`WAIVER_WARNING_DAYS`, in the gym's time zone) can be renewed early (#198). `getWaiverStatus` and `getStaffWaiverPanel` give `expiresWhen` ("Friday", from `check-ins/day.ts` `waiverExpiresWhen`, the Check-in table's rule). The climber renews it themselves: Home's "Before you climb" card and the Membership tab's waiver card say "Waiver runs out Friday" with **Renew the waiver**, and `/me/waiver` shows the form instead of "all set". Staff see the same warning on the customer page and the climber panel, asking them to have the climber renew on their phone; **Sign here** (the desk sign page, which also shows the form early) is the fallback. A new signature runs a year from the day it's signed.
 
 ## Folder shape
 
