@@ -48,7 +48,6 @@ export default function ClimberPanel({
   /** A climber picked from a list, while their passes load. */
   loadingName: string | null;
   loadError: string | null;
-  /** Their account changed here (bank details): load them again. */
 }) {
   const waiver = selected ? WAIVER[selected.waiverStatus] : null;
   const membership = selected ? MEMBERSHIP[selected.membershipStatus] : null;
