@@ -19,7 +19,7 @@ import { recordCheckInGaveUp } from "@/features/metrics/actions";
 import { blockerCodes, type CheckInSourceName, type CheckInTiming } from "@/features/metrics/timing";
 import DisabledReason from "@/components/ui/DisabledReason";
 import BadgePill from "@/features/check-ins/components/BadgePill";
-import { Tinted } from "@/features/check-ins/components/DeskDayTable";
+import Tinted from "@/features/check-ins/components/Tinted";
 import { badgeFor } from "@/features/check-ins/day";
 import { useDeskDialogOpen } from "@/features/check-ins/desk-dialogs";
 import { checkInClimber, findClimbersToCheckIn, giveDayPass } from "../actions";

@@ -12,7 +12,7 @@ function CustomersLink() {
   );
 }
 
-async function Link({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+async function BackLink({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { from } = await searchParams;
   return from === "check-in" ? (
     <LinkButton href="/desk" variant="text">
@@ -30,7 +30,7 @@ export default function CustomersBackLink({
 }) {
   return (
     <Suspense fallback={<CustomersLink />}>
-      <Link searchParams={searchParams} />
+      <BackLink searchParams={searchParams} />
     </Suspense>
   );
 }

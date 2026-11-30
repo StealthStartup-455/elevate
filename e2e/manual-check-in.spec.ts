@@ -125,3 +125,17 @@ test("Check in shows the pass badge and one Account button for any waiver state 
   await page.getByRole("link", { name: "← Check-in" }).click();
   await expect(page).toHaveURL(/\/desk$/);
 });
+
+test("Check in shows the same Badge and Message as the Check-in table (#265)", async ({ page }) => {
+  await logIn(page, "desk", /\/desk/);
+  // The Check-in page has made today's demo examples by now.
+  let dialog = await pickInCheckIn(page, "Demo Employee");
+  await expect(dialog.getByText("Employee pass", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Employee access", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/desk");
+  dialog = await pickInCheckIn(page, "Jamie Martin");
+  await expect(dialog.getByText("Punch card", { exact: true }).first()).toBeVisible();
+  await expect(dialog.getByText(/visits? left|Last visit on the card/)).toBeVisible();
+});
