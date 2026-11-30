@@ -10,7 +10,6 @@ import StatusPill, { type Status } from "@/components/ui/StatusPill";
 import { membershipDateLine, revokedLine } from "@/features/climbers/format";
 import type { MembershipStatus, WaiverStatus } from "@/features/climbers/types";
 import type { PosClimber } from "../types";
-import DeskBankAccount from "@/features/eft/components/DeskBankAccount";
 
 const WAIVER: Record<WaiverStatus, { status: Status; label: string }> = {
   valid: { status: "ok", label: "Waiver valid" },
@@ -44,14 +43,11 @@ export default function ClimberPanel({
   selected,
   loadingName,
   loadError,
-  onUpdated,
 }: {
   selected: PosClimber | null;
   /** A climber picked from a list, while their passes load. */
   loadingName: string | null;
   loadError: string | null;
-  /** Their account changed here (bank details): load them again. */
-  onUpdated: () => void;
 }) {
   const waiver = selected ? WAIVER[selected.waiverStatus] : null;
   const membership = selected ? MEMBERSHIP[selected.membershipStatus] : null;
@@ -94,15 +90,6 @@ export default function ClimberPanel({
               <Typography variant="secondary" color={selected.membershipStatus === "expired" ? "error" : undefined}>
                 {detail}
               </Typography>
-            ) : null}
-            {selected.bankAccount !== undefined ? (
-              <DeskBankAccount
-                key={`bank-${selected.id}`}
-                climberId={selected.id}
-                climberName={selected.name}
-                account={selected.bankAccount}
-                onChanged={onUpdated}
-              />
             ) : null}
             <div className="flex justify-end">
               <LinkArrow href={`/desk/customers/${selected.id}`}>Open account</LinkArrow>

@@ -155,7 +155,7 @@ export default function ClimberSearch({
                             >
                               <ListItemText
                                 primary={renewal.name}
-                                secondary={`Monthly membership ${renewal.overdue ? "ended" : "ends"} ${formatDate(renewal.dueOn)}${renewal.hasBankAccount ? " · EFT on file" : ""}`}
+                                secondary={`Monthly membership ${renewal.overdue ? "ended" : "ends"} ${formatDate(renewal.dueOn)}`}
                               />
                               <StatusPill status="warn" label={renewal.overdue ? "Overdue" : "Due"} />
                             </ListItemButton>

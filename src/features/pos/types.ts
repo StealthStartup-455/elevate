@@ -1,6 +1,5 @@
 import type { ProductKind, Tender } from "@/generated/prisma/enums";
 import type { MembershipStatus, WaiverStatus } from "@/features/climbers/types";
-import type { BankAccountSummary } from "@/features/eft/types";
 
 export type { ProductKind, Tender };
 
@@ -68,13 +67,7 @@ export type PosClimber = {
   membershipRecurring?: boolean;
   hasDayPass: boolean;
   punchesLeft: number;
-  /**
-   * Their EFT bank account for monthly payments (#179). Only filled in when
-   * one climber is loaded (getPosClimber), not in search results; null means
-   * none on file.
-   */
-  bankAccount?: BankAccountSummary | null;
-  /** Why their membership was revoked; like bankAccount, only for one loaded climber (getPosClimber). */
+  /** Why their membership was revoked. Only for one loaded climber (getPosClimber). */
   revoked?: MembershipRevoke | null;
 };
 
@@ -105,8 +98,7 @@ export type RecentCheckIn = {
 };
 
 // A monthly recurring member whose month is ending (or just ended). The desk
-// rings up the next month on the POS. Some have an EFT bank account on file
-// (#179); it is a mock, so nothing is debited and the desk still rings it up.
+// rings up the next month on the POS.
 export type RenewalDue = {
   climberId: string;
   name: string;
@@ -115,6 +107,4 @@ export type RenewalDue = {
   overdue: boolean;
   /** The recurring product they bought last time, when it's still for sale. */
   productId: string | null;
-  /** They have an EFT bank account on file (#179). */
-  hasBankAccount: boolean;
 };

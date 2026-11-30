@@ -17,8 +17,6 @@ import WaiverStep from "@/features/climbers/components/WaiverStep";
 import { membershipDateLine, revokedLine } from "@/features/climbers/format";
 import { getClimber } from "@/features/climbers/queries";
 import type { MembershipStatus } from "@/features/climbers/types";
-import DeskBankAccount from "@/features/eft/components/DeskBankAccount";
-import { getBankAccountForStaff } from "@/features/eft/queries";
 import ClimberLabels from "@/features/labels/components/ClimberLabels";
 import { getClimberLabels } from "@/features/labels/queries";
 import { getMembershipRevoke } from "@/features/pos/revoke";
@@ -64,9 +62,8 @@ async function ClimberCard({
   await requireStaff();
   const climber = await getClimber(climberId);
   if (!climber) notFound();
-  const [waiver, bankAccount, gym, labels, manager] = await Promise.all([
+  const [waiver, gym, labels, manager] = await Promise.all([
     getStaffWaiverPanel(climber.id),
-    getBankAccountForStaff(climber.id),
     getGymById(climber.gymId),
     // Staff only (#157), so not on Climber, which /me reads too.
     getClimberLabels(climber.id),
@@ -149,17 +146,6 @@ async function ClimberCard({
                 />
               ) : null}
               <ClimberLabels climberId={climber.id} labels={labels ?? []} />
-              {/* EFT for a monthly membership, a mock (#179). */}
-              <div className="flex flex-col gap-1">
-                <Typography variant="secondary">Monthly payments</Typography>
-                <DeskBankAccount
-                  key={climber.id}
-                  climberId={climber.id}
-                  climberName={`${climber.firstName} ${climber.lastName}`}
-                  account={bankAccount ?? null}
-                  detailed
-                />
-              </div>
             </div>
             {climber.waiverStatus !== "valid" ? (
               <WaiverStep
