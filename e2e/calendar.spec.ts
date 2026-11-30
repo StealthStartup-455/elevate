@@ -62,7 +62,7 @@ test("a climber sees the gym's week, events and wall resets on their phone", asy
   await expect(main.getByRole("img", { name: /^Usually on Today/ })).toBeVisible();
 
   await expect(main.getByText("Wall resets", { exact: true })).toBeVisible();
-  await expect(main).toContainText("New circuit, V0 to V6.");
+  await expect(main).toContainText("New climbs, V0 to V6.");
 
   // Every event is on the Classes tab, under Events.
   await main.getByRole("link", { name: /See all events/ }).click();

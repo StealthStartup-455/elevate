@@ -118,7 +118,7 @@ export async function seedCalendar(gymId: string): Promise<void> {
   const setChanges = await db.setChange.createManyAndReturn({
     select: { id: true, startsAt: true, endsAt: true },
     data: [
-      { gymId, wall: "Cave", startsAt: at(2, hour(9)), endsAt: at(2, hour(14)), note: "New circuit, V0 to V6." },
+      { gymId, wall: "Cave", startsAt: at(2, hour(9)), endsAt: at(2, hour(14)), note: "New climbs, V0 to V6." },
       { gymId, wall: "Slab", startsAt: at(-5, hour(9)), endsAt: at(-5, hour(15)), note: "Fresh slab problems for every level." },
       { gymId, wall: "Kids' wall", startsAt: at(-9, hour(8)), endsAt: at(-9, hour(12)), note: null },
       { gymId, wall: "Lead wall", startsAt: at(-19, hour(9)), endsAt: at(-19, hour(16)), note: "New lead routes, 5.8 to 5.12." },
