@@ -107,7 +107,7 @@ const FORMS = {
       { name: "wall", label: "Wall", required: true, helper: "Like \"Cave\" or \"Slab\"" },
       { name: "startsAt", label: "Wall closes", type: "datetime-local", required: true },
       { name: "endsAt", label: "New climbs open", type: "datetime-local", required: true },
-      { name: "note", label: "Note for climbers", helper: "Like \"New beginner circuit\"" },
+      { name: "note", label: "Note for climbers", helper: "Like \"New beginner climbs, V0 to V3\"" },
     ],
     save: (v) =>
       addSetChange({ wall: str(v.wall), startsAt: str(v.startsAt), endsAt: str(v.endsAt), note: str(v.note) }),
