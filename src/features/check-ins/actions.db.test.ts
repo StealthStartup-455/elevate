@@ -10,7 +10,7 @@ import { randomStudentId } from "@/features/climbers/student-id";
 
 const SLUG = "test-desk-panel";
 const OTHER_SLUG = "test-desk-panel-other";
-const auth = vi.hoisted(() => ({ staff: true, gymId: "", climberId: null as string | null }));
+const auth = vi.hoisted(() => ({ staff: true, gymId: "", climberId: null as string | null, demo: true }));
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -26,6 +26,7 @@ vi.mock("@/features/auth/queries", () => ({
   getSessionClimberId: async () => auth.climberId,
 }));
 vi.mock("@/features/auth/session", () => ({ getDemoClimberId: async () => null }));
+vi.mock("@/features/auth/demo-mode", () => ({ isDemoMode: () => auth.demo }));
 // Uncached here, so each test sees the gym it just set up.
 vi.mock("@/lib/gym", () => ({
   getGymById: async (id: string) => db.gym.findUnique({ where: { id } }),
@@ -54,6 +55,7 @@ beforeEach(async () => {
   auth.staff = true;
   auth.gymId = gymId;
   auth.climberId = null;
+  auth.demo = true;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   for (const id of [gymId, otherGymId]) await clearGym(id);
@@ -280,7 +282,7 @@ describe("scanBarcode (the desk camera)", () => {
 
 // A scan checks in a climber with nothing in the way (#273). The issue number
 // stays out of test names (lint reads "#273" in a string as a color).
-describe("recordScan", () => {
+describe("recordScan in demo mode", () => {
   it("checks in a ready climber, and keeps the scan so every desk hears who came in", async () => {
     const id = await member();
     auth.climberId = id;
@@ -328,6 +330,18 @@ describe("recordScan", () => {
     auth.climberId = id;
     expect(await recordScan()).toMatchObject({ checkedIn: true });
     expect((await db.pass.findFirstOrThrow({ where: { climberId: id } })).visitsLeft).toBe(1);
+  });
+
+  it("only checks in from the phone in demo mode: outside it, nothing proves they're at the gym", async () => {
+    const id = await member();
+    auth.climberId = id;
+    auth.demo = false;
+    expect(await recordScan()).toEqual({ ok: true, checkedIn: false, alreadyIn: false });
+    expect(await db.checkIn.count({ where: { climberId: id } })).toBe(0);
+    // The desk still gets the arrival, ready for staff to check in.
+    const [arrival] = await waitingDeskScans();
+    expect(arrival?.climber).toMatchObject({ id, checkedInByScan: false });
+    expect(arrival?.climber.checkedInAt).toBeUndefined();
   });
 
   it("does nothing without a signed-in climber", async () => {

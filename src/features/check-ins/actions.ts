@@ -1,5 +1,6 @@
 "use server";
 
+import { isDemoMode } from "@/features/auth/demo-mode";
 import { getSessionClimberId } from "@/features/auth/queries";
 import { getStaffContext, requireStaff } from "@/features/auth/staff";
 import { formatTime } from "@/features/analytics/components/format";
@@ -64,10 +65,17 @@ async function getGymForClimberId(climberId: string): Promise<string | null> {
 // used to send it to the gym they work at.) A real scanner will send the desk's
 // gym instead (#38).
 //
-// A climber with nothing in the way (a valid waiver, and a membership, day pass
-// or punch card, and not already in) is checked in right away (#273), with the
-// same rules as the desk (saveCheckIn). Anyone else waits for staff, as before.
-// The scan is kept either way, so every desk gets a toast saying who came in.
+// In demo mode, a climber with nothing in the way (a valid waiver, and a
+// membership, day pass or punch card, and not already in) is checked in right
+// away (#273), with the same rules as the desk (saveCheckIn). Anyone else waits
+// for staff, as before. The scan is kept either way, so every desk gets a toast
+// saying who came in.
+//
+// Only in demo mode: every climber has Simulate scan on their phone, and
+// nothing proves they're at the gym, so outside the demo a tap at home would
+// check them in and use a punch (PR #277 review). Real gyms check in
+// automatically from the desk camera (ManualCheckIn), and later from the
+// desk's own scanner (#38).
 export async function recordScan(): Promise<{ ok: boolean; checkedIn?: boolean; alreadyIn?: boolean }> {
   // The signed-in climber (demo cookie or their own login), so no further
   // access check is needed.
@@ -79,6 +87,7 @@ export async function recordScan(): Promise<{ ok: boolean; checkedIn?: boolean; 
   logEvent("scan_saved", { gymId, climberId });
   // Saved after the scan, so the desk can tell this check-in from an earlier
   // one (a repeat scan).
+  if (!isDemoMode()) return { ok: true, checkedIn: false, alreadyIn: false };
   const checkIn = await saveCheckIn(gymId, climberId, { method: "QR", finishScans: false });
   return {
     ok: true,

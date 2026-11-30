@@ -2,15 +2,16 @@
 
 - **Developer:** @Khanh150104
 - **AI tool / model:** Claude Code
-- **Issue / PR:** StealthStartup-455/elevate#273 / PR not opened yet
+- **Issue / PR:** StealthStartup-455/elevate#273 / #277
 - **Branch:** `feature/273-auto-check-in`
 - **What the agent did:**
-  - A climber's scan (`recordScan`, Simulate scan on `/me`) now checks them in right away when nothing is in the way: valid waiver, a membership, day pass or punch card, and not already in within 2 hours. Saved with method `QR`. Anyone else waits for staff, as before.
+  - In demo mode only, a climber's scan (`recordScan`, Simulate scan on `/me`) now checks them in right away when nothing is in the way: valid waiver, a membership, day pass or punch card, and not already in within 2 hours. Saved with method `QR`. Anyone else waits for staff, as before.
   - The desk's Check in dialog checks a climber in as soon as the camera reads their barcode, when nothing is in the way. Otherwise it shows what's missing, as before.
   - Desk toast says "Checked in at 3:17 p.m." (ding) for a scan that checked them in, "Already checked in at …" for a repeat scan; the page refreshes so the day's list shows the new visit. The phone says "You're checked in" or "You're already checked in".
   - Moved the body of `checkInClimber` into `saveCheckIn` (`src/features/climbers/check-in.ts`), shared by the desk and scans.
 - **Files touched:** `src/features/climbers/check-in.ts` (new), `climbers/actions.ts`, `climbers/components/ManualCheckIn.tsx`, `check-ins/actions.ts`, `check-ins/scan-toast.ts`, `check-ins/components/DeskArrivals.tsx`, `check-ins/components/ScanButton.tsx`, check-ins README, tests (`scan-toast.test.ts`, `actions.db.test.ts`, `e2e/smoke.spec.ts`, `e2e/scan-delivery.spec.ts`).
 - **Decisions and why:**
+  - The phone scan only checks in when `isDemoMode()` (PR #277 review, Seth): every climber has Simulate scan and nothing proves they're at the gym, so outside the demo a tap at home would check them in and use a punch. Real gyms auto check in from the desk camera; the desk's own scanner is #38.
   - `saveCheckIn` is a plain server module, not `"use server"`, so it isn't a public endpoint. Callers check who is asking and pass the gym.
   - A scan's own check-in keeps the `QrScan` row waiting (`finishScans: false`), so every desk still gets a toast. `waitingDeskScans` marks `checkedInByScan` when the latest check-in is at or after the scan. The toast's close clears it, as for repeat scans, and it never shows in Arrivals.
   - Scan check-ins are not saved as `CheckInAttempt` rows: those measure the desk dialog (#251), and nobody at the desk did anything.
