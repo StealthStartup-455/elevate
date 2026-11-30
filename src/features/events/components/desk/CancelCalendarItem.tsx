@@ -20,9 +20,9 @@ const COPY: Record<CalendarKind | "specialDay", { action: string; keep: string; 
     explain: "Climbers see it marked canceled at the top of their dashboard until the day it was planned for.",
   },
   setChange: {
-    action: "Cancel set change",
-    keep: "Keep set change",
-    explain: "It comes off the climbers' set changes list.",
+    action: "Cancel wall reset",
+    keep: "Keep wall reset",
+    explain: "It comes off the climbers' wall resets list.",
   },
   class: {
     action: "Cancel class",

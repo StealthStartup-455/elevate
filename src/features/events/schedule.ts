@@ -6,7 +6,7 @@ import { addDays, daysBetween, formatClock, formatDay, gymClockAt, gymTime } fro
 export const ANNOUNCE_DAYS = 30;
 /** Set changes coming up within this many days are shown... */
 export const SET_CHANGE_AHEAD_DAYS = 30;
-/** ...and new routes are called new for this many days after they open. */
+/** ...and new climbs are called new for this many days after they open. */
 export const NEW_ROUTES_DAYS = 14;
 /** Classes climbers can sign up for, this many days ahead. */
 export const CLASS_DAYS = 14;
@@ -33,7 +33,7 @@ export function startsIn(now: Date, startsAt: Date, timeZone: string): string {
 
 export type SetChangeState = "coming" | "now" | "new";
 
-/** Coming up, closed for setting right now, or new routes already open. */
+/** Coming up, closed for a reset right now, or new climbs already open. */
 export function setChangeState(now: Date, startsAt: Date, endsAt: Date): SetChangeState {
   if (now < startsAt) return "coming";
   if (now < endsAt) return "now";

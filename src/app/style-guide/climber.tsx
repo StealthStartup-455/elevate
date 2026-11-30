@@ -207,7 +207,7 @@ export default function ClimberShowcase() {
               />
             </ClimberCard>
 
-            <ClimberCard title="New routes">
+            <ClimberCard title="Wall resets">
               <div className="flex items-start gap-3">
                 <IconTile tone="warn">
                   <WrenchIcon />

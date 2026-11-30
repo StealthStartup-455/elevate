@@ -138,8 +138,8 @@ export function checkSetChange(
   const startsAt = parseDateTime(input.startsAt, timeZone);
   const endsAt = parseDateTime(input.endsAt, timeZone);
   if (!startsAt) return { ok: false, message: "Pick when the wall closes." };
-  if (!endsAt) return { ok: false, message: "Pick when the new routes open." };
-  if (endsAt <= startsAt) return { ok: false, message: "The new routes have to open after the wall closes." };
+  if (!endsAt) return { ok: false, message: "Pick when the new climbs open." };
+  if (endsAt <= startsAt) return { ok: false, message: "The new climbs have to open after the wall closes." };
   return { ok: true, data: { wall, startsAt, endsAt, note } };
 }
 

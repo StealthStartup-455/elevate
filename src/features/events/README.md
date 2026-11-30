@@ -1,6 +1,6 @@
 # events
 
-The gym calendar: opening hours, special days, announced events, set changes (wall resets) and classes with sign-up.
+The gym calendar: opening hours, special days, announced events, set changes and classes with sign-up. Screens say **wall resets** and **climbs**, not routes (#242), which new climbers and staff understand; the code keeps `SetChange`, and the desk tab's address stays `/desk/events/set-changes`.
 
 **Owner:** _TBD_
 
@@ -37,7 +37,7 @@ Pages in `src/app/` import from here. Nothing outside this folder talks to its t
   - **Hours** (`/desk/events/hours`): the regular week (all seven days save together) and special days.
   - **Class types** (`/desk/events/class-types`): the kinds of class the gym runs (`ClassType`): add, edit, archive.
   - **Classes** (`/desk/events/classes`): schedule a session of a type (it copies the type; instructor and places can be changed for that session), cancel one, see who signed up.
-  - **Set changes** (`/desk/events/set-changes`) and **Events** (`/desk/events/announcements`): plan and cancel.
+  - **Wall resets** (`/desk/events/set-changes`) and **Events** (`/desk/events/announcements`): plan and cancel.
 
 ## Rules
 

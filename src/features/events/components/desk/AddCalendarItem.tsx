@@ -100,14 +100,14 @@ const FORMS = {
       addEvent({ title: str(v.title), startsAt: str(v.startsAt), endsAt: str(v.endsAt), details: str(v.details) }),
   },
   setChange: {
-    button: "Add set change",
-    title: "Plan a set change",
-    submit: "Save set change",
+    button: "Add wall reset",
+    title: "Plan a wall reset",
+    submit: "Save wall reset",
     fields: [
       { name: "wall", label: "Wall", required: true, helper: "Like \"Cave\" or \"Slab\"" },
       { name: "startsAt", label: "Wall closes", type: "datetime-local", required: true },
-      { name: "endsAt", label: "New routes open", type: "datetime-local", required: true },
-      { name: "note", label: "Note for climbers", helper: "Like \"New V0 to V6 circuit\"" },
+      { name: "endsAt", label: "New climbs open", type: "datetime-local", required: true },
+      { name: "note", label: "Note for climbers", helper: "Like \"New beginner circuit\"" },
     ],
     save: (v) =>
       addSetChange({ wall: str(v.wall), startsAt: str(v.startsAt), endsAt: str(v.endsAt), note: str(v.note) }),
