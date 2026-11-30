@@ -1,9 +1,11 @@
 "use server";
 
+import { isDemoMode } from "@/features/auth/demo-mode";
 import { getSessionClimberId } from "@/features/auth/queries";
 import { getStaffContext, requireStaff } from "@/features/auth/staff";
 import { formatTime } from "@/features/analytics/components/format";
 import { ACTIVE_WINDOW_MINUTES } from "@/features/analytics/config";
+import { saveCheckIn } from "@/features/climbers/check-in";
 import { getClimber, getClimberStatuses, getSavedCheckIns } from "@/features/climbers/queries";
 import type { Climber } from "@/features/climbers/types";
 import { getClimberLabels, getLabelsForClimbers } from "@/features/labels/queries";
@@ -13,6 +15,7 @@ import { getMembershipRevoke } from "@/features/pos/revoke";
 import type { MembershipRevoke } from "@/features/pos/types";
 import { getStaffWaiverPanel, type StaffWaiverPanel } from "@/features/waivers/queries";
 import { ageOn } from "@/features/waivers/validate";
+import { isStudentId, normalizeStudentId } from "@/features/climbers/student-id";
 import { db } from "@/lib/db";
 import { getGymById } from "@/lib/gym";
 import { logEvent, logWarning } from "@/lib/log";
@@ -20,7 +23,7 @@ import { timed } from "@/lib/timing";
 import type { MembershipStatus, WaiverStatus } from "@/features/climbers/types";
 import { startOfGymDay } from "./day";
 import { isDemoEmployeeCheckIn } from "./demo-examples";
-import { finishScan, saveScan, waitingScans } from "./scan-store";
+import { finishScan, hasWaitingScan, saveScan, waitingScans } from "./scan-store";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,6 +42,11 @@ export type ScannedClimber = {
    * so another check-in would be refused (a repeat scan). Absent otherwise.
    */
   checkedInAt?: string;
+  /**
+   * That check-in was made by this scan (#273): they were ready, so the scan
+   * checked them in. False for a repeat scan by someone already in.
+   */
+  checkedInByScan?: boolean;
   /** Their staff labels (#157), A to Z. Only ever sent to the desk. */
   labels: LabelView[];
 };
@@ -56,7 +64,19 @@ async function getGymForClimberId(climberId: string): Promise<string | null> {
 // only desk that can show them. (A staff login that also climbs somewhere else
 // used to send it to the gym they work at.) A real scanner will send the desk's
 // gym instead (#38).
-export async function recordScan(): Promise<{ ok: boolean }> {
+//
+// In demo mode, a climber with nothing in the way (a valid waiver, and a
+// membership, day pass or punch card, and not already in) is checked in right
+// away (#273), with the same rules as the desk (saveCheckIn). Anyone else waits
+// for staff, as before. The scan is kept either way, so every desk gets a toast
+// saying who came in.
+//
+// Only in demo mode: every climber has Simulate scan on their phone, and
+// nothing proves they're at the gym, so outside the demo a tap at home would
+// check them in and use a punch (PR #277 review). Real gyms check in
+// automatically from the desk camera (ManualCheckIn), and later from the
+// desk's own scanner (#38).
+export async function recordScan(): Promise<{ ok: boolean; checkedIn?: boolean; alreadyIn?: boolean }> {
   // The signed-in climber (demo cookie or their own login), so no further
   // access check is needed.
   const climberId = await getSessionClimberId();
@@ -65,6 +85,47 @@ export async function recordScan(): Promise<{ ok: boolean }> {
   if (!gymId) return { ok: false };
   await saveScan(gymId, climberId);
   logEvent("scan_saved", { gymId, climberId });
+  // Saved after the scan, so the desk can tell this check-in from an earlier
+  // one (a repeat scan).
+  if (!isDemoMode()) return { ok: true, checkedIn: false, alreadyIn: false };
+  const checkIn = await saveCheckIn(gymId, climberId, { method: "QR", finishScans: false });
+  return {
+    ok: true,
+    checkedIn: checkIn.ok,
+    alreadyIn: !checkIn.ok && checkIn.reason === "already_checked_in",
+  };
+}
+
+export type BarcodeScan =
+  | { ok: true }
+  | { ok: false; reason: "not_barcode" | "not_found"; studentId: string };
+
+// The desk camera read a barcode (#272). Same as "Simulate scan" after that:
+// the climber's scan waits at the desk, which shows the arrival toast and
+// Arrivals entry. Staff only, and only for climbers of the staff member's gym.
+// A climber who already has a scan waiting isn't added again, since the camera
+// reads the barcode again and again while held up.
+//
+// The climber is at the desk camera, so with nothing in the way they're
+// checked in right away (#273), in any mode, with the desk's rules
+// (saveCheckIn). The toast then says "Checked in at …". Anyone else waits for
+// staff with a yellow toast. Tried on every read, not only a new scan: once
+// staff sort out a waiver, holding the barcode up again checks them in.
+export async function scanBarcode(text: string): Promise<BarcodeScan> {
+  await requireStaff();
+  const staff = await getStaffContext();
+  const studentId = normalizeStudentId(String(text ?? ""));
+  if (!staff || !isStudentId(studentId)) return { ok: false, reason: "not_barcode", studentId };
+  const climber = await db.climber.findFirst({
+    where: { gymId: staff.gymId, studentId },
+    select: { id: true },
+  });
+  if (!climber) return { ok: false, reason: "not_found", studentId };
+  if (!(await hasWaitingScan(staff.gymId, climber.id))) {
+    await saveScan(staff.gymId, climber.id);
+    logEvent("scan_saved", { gymId: staff.gymId, climberId: climber.id, source: "desk_camera" });
+  }
+  await saveCheckIn(staff.gymId, climber.id, { method: "QR", finishScans: false });
   return { ok: true };
 }
 
@@ -135,6 +196,7 @@ async function waitingDeskScansNow(): Promise<DeskScan[]> {
         hasDayPass: climber.hasDayPass,
         punchesLeft: climber.punchesLeft,
         checkedInAt: checkedInAtLabel(latestCheckIn.get(climber.id), gym.timeZone),
+        checkedInByScan: (latestCheckIn.get(climber.id)?.getTime() ?? 0) >= scan.scannedAt.getTime(),
         labels: labels.get(climber.id) ?? [],
       },
     });

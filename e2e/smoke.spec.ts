@@ -41,33 +41,35 @@ test("a climber's session can't open the front desk", async ({ browser }) => {
   await expect(phone).toHaveURL(/\/me/);
 });
 
-test("a member scans in, the desk checks them in once", async ({ browser }) => {
+test("a member with nothing in the way is checked in by their scan, once", async ({ browser }) => {
   const desk = await newPage(browser);
   const phone = await newPage(browser, true);
   await logIn(desk, "desk", /\/desk/);
   await logIn(phone, "demo-valid-active", /\/me/);
 
-  // First scan: a toast says they're ready (not checked in), and staff open them.
+  // First scan checks them in (#273): the phone says so, and every desk gets
+  // a toast saying who came in, with nothing waiting in Arrivals.
   await pressScan(phone);
+  await expect(phone.getByRole("dialog")).toContainText("You're checked in", { timeout: 20_000 });
   const toast = arrivalToast(desk, "Demo Valid-Active");
-  await expect(toast).toContainText("Ready to check in", { timeout: 20_000 });
-  await expect(toast).not.toContainText("Checked in");
+  await expect(toast).toContainText("Checked in at", { timeout: 20_000 });
+  await expect(toast).not.toContainText("Ready to check in");
+  await expect(toast).not.toContainText("Already checked in");
+  // The Check-in page's list of today's visits shows them without a reload.
+  await expect(desk.getByRole("table", { name: /check-ins? (today|on )/ })).toContainText("Valid-Active");
   const panel = await openArrival(desk, "Demo Valid-Active");
-  await panel.getByRole("button", { name: "Check in" }).click();
   await expect(panel).toContainText("Checked in at");
-  // Checking in deals with the scan on every desk (#225).
-  await expectNotWaiting(desk, "Demo Valid-Active");
-
-  // Second scan within two hours: the toast says they're already in, and the
-  // scan clears itself once the toast goes, so nothing waits in Arrivals (#225).
-  // Toasts make way for the climber panel, so close it first (#228 review).
   await panel.getByRole("button", { name: "Close" }).first().click();
   await expect(desk).not.toHaveURL(/climber=/);
-  await phone.keyboard.press("Escape");
+  await expectNotWaiting(desk, "Demo Valid-Active");
+
+  // Second scan within two hours: not checked in again. The toast says they're
+  // already in, and the scan clears itself once the toast goes (#225).
+  await phone.getByRole("dialog").getByRole("button", { name: "Back to menu" }).click();
   await phone.reload();
   await pressScan(phone);
+  await expect(phone.getByRole("dialog")).toContainText("You're already checked in", { timeout: 20_000 });
   await expect(toast).toContainText("Already checked in at", { timeout: 20_000 });
-  await expect(toast).not.toContainText("Ready to check in");
   await toast.getByRole("button", { name: /^Dismiss/ }).click();
   await expectNotWaiting(desk, "Demo Valid-Active");
 });

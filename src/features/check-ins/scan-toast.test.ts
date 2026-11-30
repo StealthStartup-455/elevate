@@ -51,6 +51,22 @@ describe("scanResult for a repeat scan", () => {
 
   it("isn't a repeat scan without a recent check-in", () => {
     expect(scanResult(ok).alreadyIn).toBe(false);
+    expect(scanResult(ok).checkedInNow).toBe(false);
+  });
+
+  it("isn't the scan that checked them in", () => {
+    expect(scanResult({ ...ok, checkedInAt: "7:02 p.m.", checkedInByScan: false }).checkedInNow).toBe(false);
+  });
+});
+
+describe("scanResult for a scan that checked them in", () => {
+  it("says they're checked in, with nothing for staff to do", () => {
+    const r = scanResult({ ...ok, checkedInAt: "7:02 p.m.", checkedInByScan: true });
+    expect(r.checkedInNow).toBe(true);
+    expect(r.alreadyIn).toBe(true);
+    expect(r.label).toBe("Checked in at 7:02 p.m.");
+    expect(r.reasons).toEqual([]);
+    expect(r.nextStep).toBeNull();
   });
 });
 
