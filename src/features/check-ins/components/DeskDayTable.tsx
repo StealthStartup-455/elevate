@@ -21,6 +21,7 @@ import LabelChips from "@/features/labels/components/LabelChips";
 import type { LabelView } from "@/features/labels/types";
 import type { Badge, Label, Tone } from "../day";
 import BadgePill from "./BadgePill";
+import Tinted from "./Tinted";
 import { useClimberPanel } from "./ClimberPanel";
 
 // One row as the page hands it over: plain values, already formatted on the
@@ -51,24 +52,8 @@ type Paging = {
   nextHref: string | null;
 };
 
-// Waiver and Message are plain text: the words say the state, and a warning
-// or problem is also colored and semibold (STYLE_GUIDE.md, "Status").
-const TONE: Record<Tone, object> = {
-  normal: {},
-  warning: { color: "warning.main", fontWeight: 600 },
-  error: { color: "error.main", fontWeight: 600 },
-};
-
 // The waiver is a status, so it's a pill like everywhere else on the desk.
 const PILL = { normal: "ok", warning: "warn", error: "bad" } as const satisfies Record<Tone, Status>;
-
-function Tinted({ label }: { label: Label }) {
-  return (
-    <Typography variant="body" component="span" sx={TONE[label.tone]}>
-      {label.text}
-    </Typography>
-  );
-}
 
 function RowMenu({ row }: { row: DeskTableRow }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
