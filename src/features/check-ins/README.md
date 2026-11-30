@@ -48,3 +48,11 @@ The daily demo also has exactly one Employee pass, one Day pass and one Expired 
 ## Check in: camera, V number, name or phone (#38)
 
 The desk's **Check in** button (camera icon, `climbers/components/ManualCheckIn.tsx`; it was "Manual check in") opens one dialog. The camera (`BarcodeCamera`, the rear one on an iPad, Code 128 read with `@zxing/browser`, loaded only when the dialog opens) runs above a search box. A barcode it reads is a student ID (`V` and 8 digits, the climber's `studentId`): `findClimbersToCheckIn` looks it up in the staff member's gym and the dialog goes straight to that climber's membership and waiver. The search box takes a name, phone number or V number, with typos forgiven (`climbers/search.ts`: a V number may have a wrong digit or two swapped). A USB scanner types the ID into the box. The camera needs https (or localhost); without it the box still works. It only turns on in the search step.
+
+## The desk camera, always on (#272)
+
+`DeskCamera` (in the desk layout, so on every desk page) keeps the camera on in a small panel at the bottom left. A climber holds their barcode up and the desk scans it, with nobody opening Check in:
+
+- **Same as Simulate scan:** `scanBarcode` (staff only) looks the V number up in the staff member's gym and saves a scan with `saveScan`, so the arrival toast and Arrivals list show it and staff check the climber in as for any scan. A climber who already has a scan waiting isn't added again (the camera reads the barcode again and again while it is held up), and the same barcode isn't handled twice in 8 seconds.
+- **Toasts:** a climber who can check in gets the green toast; one who can't yet (waiver, membership) gets a **yellow** one with their next step and **Open check-in**. A barcode that isn't a student ID, or that nobody here has, gets a **red** "Can't scan" toast with one short line and **Try Manual Check In**, which opens the Check in dialog (`/desk?checkin=<what was read>`) with that text typed in. Red toasts come from `scan-errors.ts`; arrivals still come from the poll.
+- **One camera at a time:** the panel stops while any desk dialog is open (Check in has its own camera) and has a Pause button. With no camera, or no permission, it says so and the rest of the desk works.

@@ -32,7 +32,7 @@ vi.mock("@/lib/gym", () => ({
   getGym: async () => db.gym.findUniqueOrThrow({ where: { slug: SLUG } }),
 }));
 
-const { getDeskClimberPanel, waitingDeskScans } = await import("./actions");
+const { getDeskClimberPanel, scanBarcode, waitingDeskScans } = await import("./actions");
 const { saveScan } = await import("./scan-store");
 
 // 2 p.m. in Los Angeles (UTC-8). Not Vancouver: tzdata 2026b keeps BC on
@@ -225,5 +225,53 @@ describe("waitingDeskScans", () => {
   it("refuses anyone who isn't staff", async () => {
     auth.staff = false;
     await expect(waitingDeskScans()).rejects.toThrow("redirect /login");
+  });
+});
+
+describe("scanBarcode (the desk camera)", () => {
+  async function studentIdOf(climberId: string) {
+    return (await db.climber.findUniqueOrThrow({ where: { id: climberId }, select: { studentId: true } })).studentId!;
+  }
+
+  it("puts the climber's scan where the desk shows it, like Simulate scan", async () => {
+    const climber = await member();
+    expect(await scanBarcode(await studentIdOf(climber))).toEqual({ ok: true });
+    const scans = await waitingDeskScans();
+    expect(scans.map((s) => s.climber.id)).toEqual([climber]);
+  });
+
+  it("reads a lower case or spaced V number, and adds only one waiting scan", async () => {
+    const climber = await member();
+    const id = await studentIdOf(climber);
+    expect((await scanBarcode(id.toLowerCase())).ok).toBe(true);
+    expect((await scanBarcode(` ${id} `)).ok).toBe(true);
+    expect(await db.qrScan.count({ where: { gymId, climberId: climber } })).toBe(1);
+  });
+
+  it("adds another scan once the first one was dealt with", async () => {
+    const climber = await member();
+    const id = await studentIdOf(climber);
+    await scanBarcode(id);
+    await db.qrScan.updateMany({ where: { gymId, climberId: climber }, data: { takenAt: new Date() } });
+    await scanBarcode(id);
+    expect(await db.qrScan.count({ where: { gymId, climberId: climber } })).toBe(2);
+  });
+
+  it("says when it isn't a student ID barcode, or nobody here has it", async () => {
+    expect(await scanBarcode("https://example.com/qr")).toMatchObject({ ok: false, reason: "not_barcode" });
+    expect(await scanBarcode("")).toMatchObject({ ok: false, reason: "not_barcode" });
+    expect(await scanBarcode("V99999999")).toEqual({ ok: false, reason: "not_found", studentId: "V99999999" });
+    expect(await db.qrScan.count({ where: { gymId } })).toBe(0);
+  });
+
+  it("doesn't scan another gym's climber", async () => {
+    const elsewhere = await member(otherGymId);
+    expect(await scanBarcode(await studentIdOf(elsewhere))).toMatchObject({ ok: false, reason: "not_found" });
+    expect(await db.qrScan.count({ where: { gymId: otherGymId } })).toBe(0);
+  });
+
+  it("refuses anyone who isn't staff", async () => {
+    auth.staff = false;
+    await expect(scanBarcode("V00946178")).rejects.toThrow("redirect /login");
   });
 });

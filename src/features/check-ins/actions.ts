@@ -13,6 +13,7 @@ import { getMembershipRevoke } from "@/features/pos/revoke";
 import type { MembershipRevoke } from "@/features/pos/types";
 import { getStaffWaiverPanel, type StaffWaiverPanel } from "@/features/waivers/queries";
 import { ageOn } from "@/features/waivers/validate";
+import { isStudentId, normalizeStudentId } from "@/features/climbers/student-id";
 import { db } from "@/lib/db";
 import { getGymById } from "@/lib/gym";
 import { logEvent, logWarning } from "@/lib/log";
@@ -20,7 +21,7 @@ import { timed } from "@/lib/timing";
 import type { MembershipStatus, WaiverStatus } from "@/features/climbers/types";
 import { startOfGymDay } from "./day";
 import { isDemoEmployeeCheckIn } from "./demo-examples";
-import { finishScan, saveScan, waitingScans } from "./scan-store";
+import { finishScan, hasWaitingScan, saveScan, waitingScans } from "./scan-store";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -65,6 +66,32 @@ export async function recordScan(): Promise<{ ok: boolean }> {
   if (!gymId) return { ok: false };
   await saveScan(gymId, climberId);
   logEvent("scan_saved", { gymId, climberId });
+  return { ok: true };
+}
+
+export type BarcodeScan =
+  | { ok: true }
+  | { ok: false; reason: "not_barcode" | "not_found"; studentId: string };
+
+// The desk camera read a barcode (#272). Same as "Simulate scan" after that:
+// the climber's scan waits at the desk, which shows the arrival toast and
+// Arrivals entry, and staff check them in. Staff only, and only for climbers
+// of the staff member's gym. A climber who already has a scan waiting isn't
+// added again, since the camera reads the barcode again and again while held up.
+export async function scanBarcode(text: string): Promise<BarcodeScan> {
+  await requireStaff();
+  const staff = await getStaffContext();
+  const studentId = normalizeStudentId(String(text ?? ""));
+  if (!staff || !isStudentId(studentId)) return { ok: false, reason: "not_barcode", studentId };
+  const climber = await db.climber.findFirst({
+    where: { gymId: staff.gymId, studentId },
+    select: { id: true },
+  });
+  if (!climber) return { ok: false, reason: "not_found", studentId };
+  if (!(await hasWaitingScan(staff.gymId, climber.id))) {
+    await saveScan(staff.gymId, climber.id);
+    logEvent("scan_saved", { gymId: staff.gymId, climberId: climber.id, source: "desk_camera" });
+  }
   return { ok: true };
 }
 

@@ -13,6 +13,7 @@ import ListItemText from "@mui/material/ListItemText";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import BarcodeCamera from "@/features/check-ins/components/BarcodeCamera";
 import { recordCheckInGaveUp } from "@/features/metrics/actions";
@@ -104,11 +105,27 @@ export default function ManualCheckIn() {
   const openedAt = useRef(0);
   const foundRef = useRef<{ source: CheckInSourceName; blockers: string[] } | null>(null);
 
-  function openDialog() {
+  function openDialog(startWith = "") {
     openedAt.current = performance.now();
     foundRef.current = null;
+    setQuery(startWith);
     setOpen(true);
   }
+
+  // "Try Manual Check In" on a desk scan error (#272) opens this with
+  // ?checkin=<what the camera read>; "1" means nothing to type in.
+  const router = useRouter();
+  const pathname = usePathname();
+  const startParam = useSearchParams().get("checkin");
+  useEffect(() => {
+    if (startParam === null) return;
+    // The link opens the dialog, then is dropped from the address.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openDialog(startParam === "1" ? "" : startParam);
+    router.replace(pathname);
+    // Only when the link arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startParam]);
 
   function pick(c: CheckInCandidate, source: CheckInSourceName) {
     foundRef.current = { source, blockers: blockerCodes(c) };
@@ -225,7 +242,7 @@ export default function ManualCheckIn() {
 
   return (
     <>
-      <Button variant="outlined" onClick={openDialog} startIcon={<CameraIcon />}>
+      <Button variant="outlined" onClick={() => openDialog()} startIcon={<CameraIcon />}>
         Check in
       </Button>
       <Dialog

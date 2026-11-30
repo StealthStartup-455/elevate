@@ -88,3 +88,27 @@ test("a sign-up with no V number is saved, and a malformed one is refused (#245)
   await expect(page).toHaveURL(/\/desk\/customers\/[0-9a-f-]+\?added=1/);
   await expect(page.getByText("No V number", { exact: true }).first()).toBeVisible();
 });
+
+test("Try Manual Check In opens Check in with what the camera read typed in (#272)", async ({ page }) => {
+  await logIn(page, "desk", /\/desk/);
+  await page.goto("/desk/pos");
+  // Another desk page: the link goes to Check-in and opens the dialog there.
+  await page.goto("/desk?checkin=V00946179");
+  const dialog = page.getByRole("dialog", { name: "Check in" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Search name, phone or V number")).toHaveValue("V00946179");
+  await expect(dialog.getByRole("list", { name: "Matching climbers" }).getByText("Agam Kamran")).toBeVisible();
+  // The link is spent: it isn't left in the address.
+  await expect(page).toHaveURL(/\/desk$/);
+});
+
+test("the desk has a scanner on every page, and says so when there is no camera (#272)", async ({ page }) => {
+  await logIn(page, "desk", /\/desk/);
+  for (const path of ["/desk", "/desk/pos", "/desk/customers"]) {
+    await page.goto(path);
+    const scanner = page.getByRole("region", { name: "Barcode scanner" });
+    await expect(scanner).toBeVisible();
+    // The test browser has no camera.
+    await expect(scanner).toContainText("Camera off");
+  }
+});

@@ -20,6 +20,20 @@ export async function saveScan(gymId: string, climberId: string): Promise<void> 
   await db.qrScan.create({ data: { gymId, climberId } });
 }
 
+// Whether this climber already has a scan waiting at this gym. The desk's
+// camera reads a barcode several times while it is held up, and one waiting
+// scan is enough (#272).
+export async function hasWaitingScan(
+  gymId: string,
+  climberId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const count = await db.qrScan.count({
+    where: { gymId, climberId, takenAt: null, scannedAt: { gt: new Date(now.getTime() - SCAN_TTL_MS) } },
+  });
+  return count > 0;
+}
+
 export type WaitingScan = { id: string; climberId: string; scannedAt: Date };
 
 // The oldest scan still waiting at this gym, without taking it: every desk

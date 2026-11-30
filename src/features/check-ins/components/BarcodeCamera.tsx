@@ -3,7 +3,7 @@
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // The camera half of the desk's Check in dialog (#38): shows the device camera
 // (the rear one on an iPad) and calls onRead with the text of every Code 128
@@ -27,7 +27,14 @@ function savedFacing(): Facing {
   }
 }
 
-export default function BarcodeCamera({ onRead }: { onRead: (text: string) => void }) {
+export default function BarcodeCamera({
+  onRead,
+  renderError,
+}: {
+  onRead: (text: string) => void;
+  /** What to show when the camera can't open. Default: a warning alert. */
+  renderError?: (message: string) => ReactNode;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
   // Only mounted once the dialog is open in the browser, so reading storage here is safe.
@@ -78,7 +85,7 @@ export default function BarcodeCamera({ onRead }: { onRead: (text: string) => vo
     };
   }, [facing]);
 
-  if (error) return <Alert severity="warning">{error}</Alert>;
+  if (error) return renderError ? renderError(error) : <Alert severity="warning">{error}</Alert>;
   return (
     <>
       <Box
