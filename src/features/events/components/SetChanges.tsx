@@ -19,8 +19,9 @@ export default async function SetChanges() {
   if (changes.length === 0) return null;
 
   return (
-    <ClimberCard title="Set changes">
-      <ul aria-label="Set changes" className="m-0 flex list-none flex-col gap-4 p-0">
+    <ClimberCard title="Wall resets">
+      <Typography variant="secondary">Old climbs come down, new ones go up.</Typography>
+      <ul aria-label="Wall resets" className="m-0 flex list-none flex-col gap-4 p-0">
         {changes.map((change) => {
           const state = STATE[change.state];
           return (

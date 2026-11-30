@@ -32,19 +32,19 @@ import type { DeskCalendarDay, DeskCalendarMonth } from "../../queries";
 import { formatDay, weekdayName, weekdayOf } from "../../time";
 import DayTimeline, { itemAnchor } from "./DayTimeline";
 
-// Every kind has its own letter and words, so none depends on color.
+// Every kind has its own letter (phones) and words (wider screens), so none depends on color.
 const KINDS: Record<DeskCalendarKind, { letter: string; one: string; many: string }> = {
   class: { letter: "C", one: "class", many: "classes" },
   event: { letter: "E", one: "event", many: "events" },
-  setChange: { letter: "S", one: "set change", many: "set changes" },
+  setChange: { letter: "R", one: "wall reset", many: "wall resets" },
 };
 const KIND_ORDER: DeskCalendarKind[] = ["class", "event", "setChange"];
-const KIND_LABEL: Record<DeskCalendarKind, string> = { class: "Class", event: "Event", setChange: "Set change" };
+const KIND_LABEL: Record<DeskCalendarKind, string> = { class: "Class", event: "Event", setChange: "Wall reset" };
 const SHIFT_LABEL: Record<DeskShiftKind, string> = {
   DESK: "Front desk",
   COACHING: "Coaching",
   CLASS: "Teaching",
-  SETTING: "Setting",
+  SETTING: "Route setting",
   EVENT: "Running an event",
 };
 
@@ -151,7 +151,8 @@ export default function DeskMonthView({ calendar }: { calendar: DeskCalendarMont
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {/* What the letters mean, on a phone only: wider screens use words. */}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 sm:hidden">
             {KIND_ORDER.map((kind) => (
               <Legend key={kind} letter={KINDS[kind].letter} label={KIND_LABEL[kind]} />
             ))}
@@ -233,10 +234,15 @@ function DayCell({
             noWrap
             sx={{ color: m.bad ? "error.main" : "text.secondary" }}
           >
-            <Box component="span" sx={{ fontWeight: 600 }}>
+            {/* A phone's narrow days only fit a letter; wider screens say it in words (#242).
+                Closed keeps its ✕, like every status. */}
+            <Box component="span" className={m.bad ? undefined : "sm:hidden"} sx={{ fontWeight: 600 }}>
               {m.letter}
             </Box>
-            <span className="hidden sm:inline"> {m.text}</span>
+            <span className="hidden sm:inline">
+              {m.bad ? " " : ""}
+              {m.text}
+            </span>
           </Typography>
         ))}
       </span>

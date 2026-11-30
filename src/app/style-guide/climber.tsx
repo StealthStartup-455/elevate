@@ -207,7 +207,7 @@ export default function ClimberShowcase() {
               />
             </ClimberCard>
 
-            <ClimberCard title="New routes">
+            <ClimberCard title="Wall resets">
               <div className="flex items-start gap-3">
                 <IconTile tone="warn">
                   <WrenchIcon />
@@ -216,7 +216,7 @@ export default function ClimberShowcase() {
                   <Typography variant="body" sx={{ fontWeight: 700 }}>
                     Cave closes Wed for a reset
                   </Typography>
-                  <Typography variant="secondary">9 AM – 2 PM · New circuit, V0 to V6</Typography>
+                  <Typography variant="secondary">9 AM – 2 PM · New climbs, V0 to V6</Typography>
                 </div>
               </div>
               <div className="flex items-start gap-3">

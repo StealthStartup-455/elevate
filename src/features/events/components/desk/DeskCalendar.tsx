@@ -136,11 +136,11 @@ export async function SetChangesTab() {
   const changes = await getDeskSetChanges();
   return (
     <CalendarCard
-      title="Set changes"
-      about="Walls closing for a reset. Climbers see them coming up, then as new routes for two weeks."
+      title="Wall resets"
+      about="Walls closing for a reset. Climbers see them coming up, then as new climbs for two weeks."
       add="setChange"
       cancel="setChange"
-      empty="No set changes planned."
+      empty="No wall resets planned."
       items={changes.map((s) => ({ id: s.id, name: s.wall, lines: [s.when, s.note], canceled: s.canceled }))}
     />
   );

@@ -207,7 +207,7 @@ export type SetChangeItem = {
   wall: string;
   note: string | null;
   state: SetChangeState;
-  /** "Closed for setting Thu, Nov 5 · 9 AM – 2 PM", "New routes since Oct 30". */
+  /** "Closed for a reset Thu, Nov 5 · 9 AM – 2 PM", "New climbs since Oct 30". */
   text: string;
 };
 
@@ -243,10 +243,10 @@ export async function getMySetChanges(): Promise<SetChangeItem[]> {
     state,
     text:
       state === "coming"
-        ? `Closed for setting ${formatSpan(s.startsAt, s.endsAt, gym.timeZone)}`
+        ? `Closed for a reset ${formatSpan(s.startsAt, s.endsAt, gym.timeZone)}`
         : state === "now"
-          ? `Closed for setting. New routes open ${describeMoment(now, s.endsAt, gym.timeZone)}`
-          : `New routes since ${formatDay(gymClockAt(s.endsAt, gym.timeZone).day)}`,
+          ? `Closed for a reset. New climbs open ${describeMoment(now, s.endsAt, gym.timeZone)}`
+          : `New climbs since ${formatDay(gymClockAt(s.endsAt, gym.timeZone).day)}`,
   }));
 }
 

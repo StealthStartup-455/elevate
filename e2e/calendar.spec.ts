@@ -39,7 +39,7 @@ function gymLocal(date: Date): string {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
 
-test("a climber sees the gym's week, events and set changes on their phone", async ({ browser }) => {
+test("a climber sees the gym's week, events and wall resets on their phone", async ({ browser }) => {
   const { context, page } = await phone(browser);
   await logIn(page, "demo-valid-active", /\/me/);
   const main = page.getByRole("main");
@@ -61,8 +61,8 @@ test("a climber sees the gym's week, events and set changes on their phone", asy
   await expect(main.getByRole("button", { name: "Hide busy times" })).toHaveAttribute("aria-expanded", "true");
   await expect(main.getByRole("img", { name: /^Usually on Today/ })).toBeVisible();
 
-  await expect(main.getByText("Set changes", { exact: true })).toBeVisible();
-  await expect(main).toContainText("New circuit, V0 to V6.");
+  await expect(main.getByText("Wall resets", { exact: true })).toBeVisible();
+  await expect(main).toContainText("New climbs, V0 to V6.");
 
   // Every event is on the Classes tab, under Events.
   await main.getByRole("link", { name: /See all events/ }).click();

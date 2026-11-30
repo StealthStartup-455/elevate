@@ -21,9 +21,9 @@ const HOUR = 48;
 /** Width of the hour labels, in px. */
 const GUTTER = 56;
 
-// Kinds go by letter, like the month grid. Blocks are links, so they use the navigation color
+// Each block says what it is in words, under its title (#242). Blocks are links, so they use the navigation color
 // (green, amber and red only describe state; STYLE_GUIDE.md). Canceled ones are grey and struck out.
-const LETTER: Record<DeskCalendarKind, string> = { class: "C", event: "E", setChange: "S" };
+const KIND: Record<DeskCalendarKind, string> = { class: "Class", event: "Event", setChange: "Wall reset" };
 
 export const itemAnchor = (item: Pick<DeskCalendarItem, "kind" | "id">) => `item-${item.kind}-${item.id}`;
 
@@ -118,7 +118,6 @@ function Shade({ from, to }: { from: number; to: number }) {
 }
 
 function Block({ item, fill = false }: { item: DeskCalendarItem; fill?: boolean }) {
-  const letter = LETTER[item.kind];
   const who = item.staff?.length ? item.staff.join(", ") : item.classInfo?.instructor;
   return (
     <ButtonBase
@@ -141,12 +140,11 @@ function Block({ item, fill = false }: { item: DeskCalendarItem; fill?: boolean 
         noWrap
         sx={{ fontWeight: 600, maxWidth: "100%", textDecoration: item.canceled ? "line-through" : undefined }}
       >
-        <span aria-hidden="true">{letter} · </span>
         {item.title}
         {item.canceled ? <span className="sr-only"> (canceled)</span> : null}
       </Typography>
       <Typography variant="secondary" component="span" noWrap sx={{ maxWidth: "100%" }}>
-        {item.time}
+        {KIND[item.kind]} · {item.time}
         {who ? ` · ${who}` : ""}
       </Typography>
     </ButtonBase>

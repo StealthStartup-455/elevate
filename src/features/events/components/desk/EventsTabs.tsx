@@ -10,7 +10,7 @@ export const EVENTS_TABS = [
   { href: "/desk/events/hours", label: "Hours" },
   { href: "/desk/events/class-types", label: "Class types" },
   { href: "/desk/events/classes", label: "Classes" },
-  { href: "/desk/events/set-changes", label: "Set changes" },
+  { href: "/desk/events/set-changes", label: "Wall resets" },
   { href: "/desk/events/announcements", label: "Events" },
 ] as const;
 
