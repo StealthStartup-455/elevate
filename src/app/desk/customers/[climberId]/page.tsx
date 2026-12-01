@@ -124,7 +124,7 @@ async function ClimberCard({
             }}
           >
             <div className="flex flex-col gap-3">
-              <DeskWaiverPanel waiver={waiver} />
+              <DeskWaiverPanel waiver={waiver} climberId={climber.id} />
               <div className="flex flex-wrap items-center gap-3">
                 <Typography variant="secondary">Membership</Typography>
                 <StatusPill status={membership.status} label={membership.label} />

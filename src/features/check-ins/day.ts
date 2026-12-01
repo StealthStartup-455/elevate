@@ -7,6 +7,7 @@ import {
   hasDayPass,
   isoDay,
   summarizeMembership,
+  WAIVER_RENEW_DAYS,
   type WaiverSummary,
 } from "@/features/climbers/status";
 import type { ScanStatus } from "./scan-messages";
@@ -139,8 +140,9 @@ export function badgeAt(passes: Pass[], at: Date): Badge {
 export type Tone = "normal" | "warning" | "error";
 export type Label = { text: string; tone: Tone };
 
-// A waiver running out this soon is called out on the desk.
-export const WAIVER_WARNING_DAYS = 7;
+// A waiver running out this soon is called out, and can be renewed early
+// without losing days (summarizeWaiver).
+export const WAIVER_WARNING_DAYS = WAIVER_RENEW_DAYS;
 
 function daysUntil(day: string, today: string): number {
   return Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
@@ -152,15 +154,6 @@ function expiresSoon(waiver: WaiverSummary, today: string): number | null {
   return days <= WAIVER_WARNING_DAYS ? days : null;
 }
 
-/** The Waiver column's pill: Valid, Expires Nov 8, Expired or Not signed. */
-export function waiverLabel(waiver: WaiverSummary, today: string): Label {
-  if (waiver.status === "missing") return { text: "Not signed", tone: "error" };
-  if (waiver.status === "expired") return { text: "Expired", tone: "error" };
-  if (expiresSoon(waiver, today) !== null) {
-    return { text: `Expires ${formatDate(waiver.expiresOn!)}`, tone: "warning" };
-  }
-  return { text: "Valid", tone: "normal" };
-}
 
 function whenWaiverExpires(expiresOn: string, days: number): string {
   if (days <= 0) return "today";
@@ -170,6 +163,29 @@ function whenWaiverExpires(expiresOn: string, days: number): string {
   return new Intl.DateTimeFormat("en-CA", { weekday: "long", timeZone: "UTC" }).format(
     new Date(`${expiresOn}T00:00:00Z`),
   );
+}
+
+/**
+ * When a valid waiver runs out, in words ("today", "tomorrow", "Friday",
+ * "Dec 4"), if that's within WAIVER_WARNING_DAYS of the gym's `today`; null
+ * otherwise. One rule for the Check-in table and the desk's renew prompts
+ * (#198), so they always agree.
+ */
+export function waiverExpiresWhen(waiver: WaiverSummary, today: string): string | null {
+  const days = expiresSoon(waiver, today);
+  return days === null ? null : whenWaiverExpires(waiver.expiresOn!, days);
+}
+
+/**
+ * The Waiver column's pill: Valid, Expires Friday, Expired or Not signed. Says
+ * when the same way as the Message column and the climber panel.
+ */
+export function waiverLabel(waiver: WaiverSummary, today: string): Label {
+  if (waiver.status === "missing") return { text: "Not signed", tone: "error" };
+  if (waiver.status === "expired") return { text: "Expired", tone: "error" };
+  const when = waiverExpiresWhen(waiver, today);
+  if (when !== null) return { text: `Expires ${when}`, tone: "warning" };
+  return { text: "Valid", tone: "normal" };
 }
 
 export type RowFacts = {
@@ -195,10 +211,8 @@ export type RowFacts = {
 export function rowMessage(r: RowFacts): Label {
   if (r.waiver.status === "missing") return { text: "No waiver", tone: "error" };
   if (r.waiver.status === "expired") return { text: "Waiver expired", tone: "error" };
-  const days = expiresSoon(r.waiver, r.today);
-  if (days !== null) {
-    return { text: `Waiver expires ${whenWaiverExpires(r.waiver.expiresOn!, days)}`, tone: "warning" };
-  }
+  const when = waiverExpiresWhen(r.waiver, r.today);
+  if (when !== null) return { text: `Waiver expires ${when}`, tone: "warning" };
   if (r.badge === "NO_PASS") return { text: "No pass", tone: "error" };
   if (r.badge === "EMPLOYEE") return { text: "Employee access", tone: "normal" };
   const countsPunches = r.badge === "PUNCH_CARD" && r.latestVisit;

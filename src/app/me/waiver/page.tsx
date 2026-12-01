@@ -60,7 +60,8 @@ async function WaiverDetails({ searchParams }: Pick<PageProps<"/me/waiver">, "se
   }
 
   // Also what they see straight after signing: the action refreshes this page.
-  if (status.status === "valid" && status.waiverId) {
+  // Running out within a week shows the form instead, so they can renew early (#198).
+  if (status.status === "valid" && status.waiverId && !status.expiresWhen) {
     return (
       <Card>
         <CardContent className="flex flex-col items-start gap-2">
@@ -85,6 +86,7 @@ async function WaiverDetails({ searchParams }: Pick<PageProps<"/me/waiver">, "se
         isMinor: ageOn(climber.dateOfBirth, new Date()) < ADULT_AGE,
       }}
       expired={status.status === "expired"}
+      expiresWhen={status.expiresWhen}
     />
   );
 }

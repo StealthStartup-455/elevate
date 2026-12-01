@@ -16,28 +16,38 @@ export default async function WaiverCard() {
     ? await getWaiverStatus(climberId)
     : { status: "missing" };
   const valid = waiver.status === "valid";
+  // Running out within a week (#198): say when, and offer to renew it now.
+  const renewWhen = valid ? waiver.expiresWhen : undefined;
 
   return (
     <ClimberCard label="Waiver" testId="waiver-card">
       <div className="flex items-center gap-3">
-        <IconTile tone={valid ? "ok" : "bad"}>
+        <IconTile tone={renewWhen ? "warn" : valid ? "ok" : "bad"}>
           <WaiverIcon />
         </IconTile>
         <div className="flex min-w-0 flex-1 flex-col">
           <Typography variant="body" sx={{ fontWeight: 700 }}>
-            {valid ? "Waiver signed" : waiver.status === "expired" ? "Waiver expired" : "No waiver on file"}
+            {renewWhen
+              ? `Waiver runs out ${renewWhen}`
+              : valid
+                ? "Waiver signed"
+                : waiver.status === "expired"
+                  ? "Waiver expired"
+                  : "No waiver on file"}
           </Typography>
           <Typography variant="secondary">
-            {valid && waiver.expiresOn
-              ? `Good until ${formatDate(waiver.expiresOn, true)}`
-              : "Sign it before you climb."}
+            {renewWhen
+              ? "Renew it now so you're not held up at the desk."
+              : valid && waiver.expiresOn
+                ? `Good until ${formatDate(waiver.expiresOn, true)}`
+                : "Sign it before you climb."}
           </Typography>
         </div>
         {valid && waiver.waiverId ? <ClimberLink href={`/me/waiver/${waiver.waiverId}`}>View</ClimberLink> : null}
       </div>
-      {valid ? null : (
+      {valid && !renewWhen ? null : (
         <LinkButton href="/me/waiver?next=/me/membership" fullWidth>
-          {waiver.status === "expired" ? "Sign the waiver again" : "Sign the waiver"}
+          {renewWhen ? "Renew the waiver" : waiver.status === "expired" ? "Sign the waiver again" : "Sign the waiver"}
         </LinkButton>
       )}
     </ClimberCard>

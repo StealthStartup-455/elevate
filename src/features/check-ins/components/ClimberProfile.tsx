@@ -293,10 +293,28 @@ function StatusBox({ panel, onChanged }: { panel: DeskClimberPanel; onChanged: (
     );
   }
 
+  // Still valid, but not for long: say when (#198). The climber renews it on their phone
+  // (Home nudges them too); signing at the desk is the fallback, on a screen turned to them.
+  // A blocked climber's waiver isn't valid, so this never doubles up with Sign waiver.
+  const renew =
+    !blocked && panel.waiver.expiresWhen ? (
+      <Alert
+        severity="warning"
+        action={
+          <LinkButton href={`/desk/customers/${c.id}/waiver`} variant="outlined" size="small">
+            Sign here
+          </LinkButton>
+        }
+      >
+        Waiver expires {panel.waiver.expiresWhen}. Ask them to renew it on their phone, or sign it here.
+      </Alert>
+    ) : null;
+
   return (
     <div className="flex flex-col gap-2">
       {checkedIn}
       {body}
+      {renew}
       {error ? <Alert severity="error">{error}</Alert> : null}
     </div>
   );
@@ -468,10 +486,17 @@ function Attributes({ panel }: { panel: DeskClimberPanel }) {
       <Typography variant="cardTitle">Attributes</Typography>
       <dl className="grid grid-cols-2 gap-3">
         <Attribute label="Waiver">
-          {/* Expired or missing is red, like the table's Waiver column; the words say it too. */}
+          {/* Expired or missing is red and expiring within a week amber, like the table's
+              Waiver column; the words say it too. */}
           <Box
             component="span"
-            sx={waiver.status === "valid" ? undefined : { color: "error.main", fontWeight: 600 }}
+            sx={
+              waiver.status !== "valid"
+                ? { color: "error.main", fontWeight: 600 }
+                : waiver.expiresWhen
+                  ? { color: "warning.main", fontWeight: 600 }
+                  : undefined
+            }
           >
             {waiverText}
           </Box>

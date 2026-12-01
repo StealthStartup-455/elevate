@@ -12,6 +12,7 @@ import {
   rowMessage,
   shiftDay,
   startOfGymDay,
+  waiverExpiresWhen,
   waiverLabel,
 } from "./day";
 
@@ -201,8 +202,8 @@ describe("waiverLabel", () => {
     expect(waiverLabel({ status: "valid", expiresOn: "2027-03-01" }, today)).toEqual({ text: "Valid", tone: "normal" });
   });
 
-  it("warns with the date when it runs out within 7 days", () => {
-    expect(waiverLabel({ status: "valid", expiresOn: "2026-11-08" }, today)).toEqual({ text: "Expires Nov 8", tone: "warning" });
+  it("warns with when it runs out, as the Message column says it, within 7 days", () => {
+    expect(waiverLabel({ status: "valid", expiresOn: "2026-11-08" }, today)).toEqual({ text: "Expires Sunday", tone: "warning" });
     expect(waiverLabel({ status: "valid", expiresOn: "2026-11-10" }, today).tone).toBe("warning");
     expect(waiverLabel({ status: "valid", expiresOn: "2026-11-11" }, today).text).toBe("Valid");
   });
@@ -210,6 +211,24 @@ describe("waiverLabel", () => {
   it("flags an expired or missing waiver", () => {
     expect(waiverLabel({ status: "expired", expiresOn: "2026-09-12" }, today)).toEqual({ text: "Expired", tone: "error" });
     expect(waiverLabel({ status: "missing" }, today)).toEqual({ text: "Not signed", tone: "error" });
+  });
+});
+
+describe("waiverExpiresWhen", () => {
+  const today = "2026-11-03";
+  const when = (expiresOn: string) => waiverExpiresWhen({ status: "valid", expiresOn }, today);
+
+  it("says when a waiver runs out within a week, like the table", () => {
+    expect(when("2026-11-03")).toBe("today");
+    expect(when("2026-11-04")).toBe("tomorrow");
+    expect(when("2026-11-08")).toBe("Sunday");
+    expect(when("2026-11-10")).toBe("Nov 10");
+  });
+
+  it("is null for one good for more than a week, or that isn't valid", () => {
+    expect(when("2026-11-11")).toBeNull();
+    expect(waiverExpiresWhen({ status: "expired", expiresOn: "2026-11-01" }, today)).toBeNull();
+    expect(waiverExpiresWhen({ status: "missing" }, today)).toBeNull();
   });
 });
 

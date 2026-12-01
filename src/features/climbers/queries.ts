@@ -42,15 +42,15 @@ export type Membership = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Only the latest waiver and membership pass matter for the status.
+// The waivers and membership passes that decide the status.
 // Every climber of the gym, or only `ids` when given.
 function findRows(gymId: string, ids?: string[]) {
   return db.climber.findMany({
     where: { gymId, ...(ids ? { id: { in: ids } } : {}) },
     include: {
       waivers: {
+        // All of them: a renewal's expiry depends on the one before (#198).
         orderBy: { signedAt: "desc" },
-        take: 1,
         select: { signedAt: true, version: true },
       },
       passes: {
@@ -86,7 +86,7 @@ function toClimber(
   gym: { waiverVersion: string | null; timeZone: string; slug?: string },
   now: Date,
 ): Climber {
-  const waiver = summarizeWaiver(row.waivers[0], gym.waiverVersion, now, gym.timeZone);
+  const waiver = summarizeWaiver(row.waivers, gym.waiverVersion, now, gym.timeZone);
   const membership = summarizeMembership(
     row.passes
       .filter((p) => p.kind === "MEMBERSHIP")
@@ -239,13 +239,13 @@ export async function getCheckInClimbers(
     select: {
       id: true,
       externalId: true,
-      waivers: { orderBy: { signedAt: "desc" }, take: 1, select: { signedAt: true, version: true } },
+      waivers: { orderBy: { signedAt: "desc" }, select: { signedAt: true, version: true } },
     },
   });
   for (const row of rows) {
     const value = {
       id: row.id,
-      waiverStatus: summarizeWaiver(row.waivers[0], gym.waiverVersion, now, gym.timeZone).status,
+      waiverStatus: summarizeWaiver(row.waivers, gym.waiverVersion, now, gym.timeZone).status,
     };
     map.set(row.id, value);
     if (row.externalId) map.set(row.externalId, value);
@@ -327,7 +327,6 @@ export async function getSavedCheckIns(since: Date, until: Date = new Date(), ex
         include: {
           waivers: {
             orderBy: { signedAt: "desc" },
-            take: 1,
             select: { signedAt: true, version: true },
           },
         },
@@ -341,7 +340,7 @@ export async function getSavedCheckIns(since: Date, until: Date = new Date(), ex
     lastName: r.climber.lastName,
     phone: r.climber.phone ? formatPhone(r.climber.phone) : "",
     timestamp: r.checkedInAt,
-    waiverStatus: summarizeWaiver(r.climber.waivers[0], gym.waiverVersion, now, gym.timeZone).status,
+    waiverStatus: summarizeWaiver(r.climber.waivers, gym.waiverVersion, now, gym.timeZone).status,
   }));
 }
 
