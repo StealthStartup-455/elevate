@@ -16,6 +16,6 @@
 - **Gotchas:** The lint rule against raw colours reads "#280" in a string as a hex colour, so the test name says "issue 280". The climber panel's "Gym access" row (Passes tab) is a different thing and is out of scope.
 - **Open follow-ups:** None.
 - **Verification:**
-  - On \`dev\` 1d2ce99. \`npx tsc --noEmit\` and \`npm run lint\` clean; \`npm test\` 501 passed; \`npm run test:db\` 168 passed; build passes.
-  - Full \`npx playwright test\` on a fresh seed: 107 passed, 3 skipped (real login), 0 failed.
+  - On `dev` 1d2ce99. `npx tsc --noEmit` and `npm run lint` clean; `npm test` 501 passed; `npm run test:db` 168 passed; build passes.
+  - Full `npx playwright test` on a fresh seed: 107 passed, 3 skipped (real login), 0 failed.
   - Checked the table in light and dark and the Check in dialog for an employee and a member. The ✓ rows are quiet, and First visit, Waiver expired and Waiver expires stand out.
