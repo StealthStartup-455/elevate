@@ -62,7 +62,7 @@ test("account settings sync across gyms while customer notes stay private to eac
     await expect(settings.getByRole("textbox", { name: "First name", exact: true })).toHaveValue("Updated");
     await settings.getByRole("textbox", { name: "Phone number", exact: true }).fill("2505550101");
     await settings.getByRole("textbox", { name: "Emergency contact name", exact: true }).fill("Jordan Contact");
-    await settings.getByRole("textbox", { name: "Emergency contact phone", exact: true }).fill("2505550102");
+    await settings.getByRole("textbox", { name: "Emergency contact phone number", exact: true }).fill("2505550102");
     await settings.getByRole("button", { name: "Save account settings" }).click();
     await expect(settings.getByText("Account settings saved.", { exact: true })).toBeVisible();
     await screenshots(customer, "account-settings-mobile");

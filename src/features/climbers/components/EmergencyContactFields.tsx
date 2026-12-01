@@ -24,7 +24,7 @@ export default function EmergencyContactFields({
       />
       <TextField
         name="emergencyContactPhone"
-        label="Emergency contact phone"
+        label="Emergency contact phone number"
         type="tel"
         required
         fullWidth
