@@ -152,7 +152,7 @@ describe("getDeskDay", () => {
     expect(await getFrontDeskBusyness(gymId)).toMatchObject({ count: 4, sampleCount: 4 });
 
     const examples = new Map(before.rows.map((r) => [r.lastName, r]));
-    expect(examples.get("Employee")).toMatchObject({ badge: "EMPLOYEE", message: { text: "Employee access" } });
+    expect(examples.get("Employee")).toMatchObject({ badge: "EMPLOYEE", message: { text: "Nothing to note", tone: "ok" } });
     expect(examples.get("Day pass")).toMatchObject({ badge: "DAY_PASS", waiver: { text: "Valid" } });
     expect(examples.get("Expired waiver")).toMatchObject({ waiver: { text: "Expired" }, message: { text: "Waiver expired" } });
 
@@ -316,7 +316,7 @@ describe("getDeskDay", () => {
 
     const day = await getDeskDay({ date: DAY });
     const messages = day.rows.map((r) => `${r.firstName}: ${r.message.text}`);
-    expect(messages).toEqual(["Mia: Gym access", "Mia: First visit", "Avery: Gym access"]);
+    expect(messages).toEqual(["Mia: Nothing to note", "Mia: First visit", "Avery: Nothing to note"]);
   });
 
   it("shows the pass that let them in, even after it ran out", async () => {

@@ -1,0 +1,21 @@
+# 2026-12-01 02:28 UTC: Check-in Message column shows ✓ on a normal visit
+
+- **Developer:** SethMess
+- **AI tool / model:** Claude Code (claude-opus-5-5)
+- **Issue / PR:** StealthStartup-455/elevate#280
+- **Branch:** `feature/280-check-mark-message`
+- **What the agent did:**
+  - `rowMessage` (`check-ins/day.ts`) returns `{ text: "Nothing to note", tone: "ok" }` for a member, an employee, a day pass and an older punch-card visit, instead of "Gym access", "Employee access", "Day pass" or "Punch card".
+  - `Tinted` shows tone `ok` as a ✓ in `text.secondary`, with "Nothing to note" in `sr-only` for screen readers. The table and the Check in dialog both use it, so they match.
+  - Unchanged: No waiver, Waiver expired, Waiver expires …, No pass, First visit, N visits left, Last visit on the card.
+- **Files touched:** `src/features/check-ins/{day.ts,day.test.ts,queries.db.test.ts,components/Tinted.tsx,components/DeskDayTable.tsx}`, `STYLE_GUIDE.md`, `e2e/{manual-check-in,desk-checkin}.spec.ts`.
+- **Decisions and why:**
+  - Seth picked a ✓ over blank text or "Member"/"Employee". The Badge column already says what let them in, so the Message column only speaks up when there's something to do or know.
+  - A plain ✓, not a pill, so 25 normal rows stay quiet. Grey rather than green, because it isn't a status the desk acts on.
+  - "Nothing to note" is the label's text, so the table's filter and screen readers still have words.
+- **Gotchas:** The lint rule against raw colours reads "#280" in a string as a hex colour, so the test name says "issue 280". The climber panel's "Gym access" row (Passes tab) is a different thing and is out of scope.
+- **Open follow-ups:** None.
+- **Verification:**
+  - On \`dev\` 1d2ce99. \`npx tsc --noEmit\` and \`npm run lint\` clean; \`npm test\` 501 passed; \`npm run test:db\` 168 passed; build passes.
+  - Full \`npx playwright test\` on a fresh seed: 107 passed, 3 skipped (real login), 0 failed.
+  - Checked the table in light and dark and the Check in dialog for an employee and a member. The ✓ rows are quiet, and First visit, Waiver expired and Waiver expires stand out.

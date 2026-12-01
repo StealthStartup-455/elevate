@@ -53,7 +53,7 @@ type Paging = {
 };
 
 // The waiver is a status, so it's a pill like everywhere else on the desk.
-const PILL = { normal: "ok", warning: "warn", error: "bad" } as const satisfies Record<Tone, Status>;
+const PILL = { ok: "ok", normal: "ok", warning: "warn", error: "bad" } as const satisfies Record<Tone, Status>;
 
 function RowMenu({ row }: { row: DeskTableRow }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
