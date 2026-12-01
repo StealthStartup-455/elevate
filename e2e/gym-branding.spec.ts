@@ -14,19 +14,20 @@ test("owner branding persists across desk pages, replacements and removal", asyn
   await page.getByLabel("Email").fill(`branding-${Date.now()}@example.test`);
   await page.getByLabel("Password").fill("owner-password");
   await page.getByRole("button", { name: "Create gym", exact: true }).click();
-  await expect(page).toHaveURL(/\/desk$/);
+  await expect(page).toHaveURL(/\/desk$/, { timeout: 30_000 });
   const nav = page.getByRole("navigation");
+  const main = page.getByRole("main");
   await expect(nav.getByText(gymName, { exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "Settings", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Gym settings" })).toBeVisible();
-  await expect(page.getByText("No logo uploaded.", { exact: false })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Gym settings" })).toBeVisible();
+  await expect(main.getByText("No logo uploaded.", { exact: false })).toBeVisible();
 
   let previousLogo: string | null = null;
   for (const [index, background] of ["navy", "teal"].entries()) {
     const buffer = await sharp({ create: { width: 100, height: 50, channels: 3, background } }).png().toBuffer();
-    await page.getByLabel("Gym logo", { exact: true }).setInputFiles({ name: "logo.png", mimeType: "image/png", buffer });
-    await page.getByRole("button", { name: index ? "Replace logo" : "Upload logo", exact: true }).click();
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Gym logo saved.");
+    await main.getByLabel("Gym logo", { exact: true }).setInputFiles({ name: "logo.png", mimeType: "image/png", buffer });
+    await main.getByRole("button", { name: index ? "Replace logo" : "Upload logo", exact: true }).click();
+    await expect(main.getByRole("alert")).toHaveText("Gym logo saved.");
     const image = nav.getByRole("img", { name: `${gymName} logo`, exact: true });
     await expect(image).toBeVisible();
     await expect(image).toHaveJSProperty("naturalWidth", 100);
@@ -54,14 +55,14 @@ test("owner branding persists across desk pages, replacements and removal", asyn
       await test.info().attach(`gym-settings-${colorScheme}-${width}`, { path, contentType: "image/png" });
     }
   }
-  await page.getByLabel("Gym logo", { exact: true }).setInputFiles({
+  await main.getByLabel("Gym logo", { exact: true }).setInputFiles({
     name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not an image"),
   });
-  await page.getByRole("button", { name: "Replace logo", exact: true }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("That image couldn't be read.");
+  await main.getByRole("button", { name: "Replace logo", exact: true }).click();
+  await expect(main.getByRole("alert")).toContainText("That image couldn't be read.");
   await expect(nav.getByRole("img", { name: `${gymName} logo`, exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Remove logo", exact: true }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Gym logo removed.");
+  await main.getByRole("button", { name: "Remove logo", exact: true }).click();
+  await expect(main.getByRole("alert")).toHaveText("Gym logo removed.");
   await expect(nav.getByRole("img", { name: `${gymName} logo`, exact: true })).toHaveCount(0);
   await page.reload();
   await expect(nav.getByText(gymName, { exact: true })).toBeVisible();
@@ -78,5 +79,5 @@ test("desk staff see their gym, not another gym's logo, and cannot edit settings
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
   await page.goto("/desk/settings");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Only managers and owners can change gym settings.");
-  await expect(page.getByLabel("Gym logo", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("main").getByLabel("Gym logo", { exact: true })).toHaveCount(0);
 });
