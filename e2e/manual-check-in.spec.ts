@@ -131,7 +131,10 @@ test("Check in shows the same Badge and Message as the Check-in table (#265)", a
   // The Check-in page has made today's demo examples by now.
   let dialog = await pickInCheckIn(page, "Demo Employee");
   await expect(dialog.getByText("Employee pass", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Employee access", { exact: true })).toBeVisible();
+  // A normal visit has nothing to note: a ✓, with the words for screen readers (#280).
+  const nothing = dialog.getByText("Nothing to note", { exact: true });
+  await expect(nothing).toBeAttached();
+  await expect(nothing.locator("..")).toHaveText("✓Nothing to note");
   await page.keyboard.press("Escape");
 
   await page.goto("/desk");

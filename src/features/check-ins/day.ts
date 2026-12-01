@@ -137,7 +137,8 @@ export function badgeAt(passes: Pass[], at: Date): Badge {
   });
 }
 
-export type Tone = "normal" | "warning" | "error";
+// "ok" is a normal visit with nothing to say: a quiet ✓ on screen (#280).
+export type Tone = "ok" | "normal" | "warning" | "error";
 export type Label = { text: string; tone: Tone };
 
 // A waiver running out this soon is called out, and can be renewed early
@@ -203,10 +204,16 @@ export type RowFacts = {
   latestVisit: boolean;
 };
 
+/** What a normal visit's Message says to a screen reader; on screen it's a ✓. */
+export const NOTHING_TO_NOTE = "Nothing to note";
+
+const OK: Label = { text: NOTHING_TO_NOTE, tone: "ok" };
+
 /**
  * The Message column, the one thing worth saying about a visit. Most urgent
- * first: a waiver problem, the last punch used, a first visit, then what let
- * them in.
+ * first: a waiver problem, the last punch used, a first visit, the visits left
+ * on a punch card. Otherwise nothing (#280): the Badge column already says what
+ * let them in, so a plain ✓ keeps the rows that matter standing out.
  */
 export function rowMessage(r: RowFacts): Label {
   if (r.waiver.status === "missing") return { text: "No waiver", tone: "error" };
@@ -214,12 +221,11 @@ export function rowMessage(r: RowFacts): Label {
   const when = waiverExpiresWhen(r.waiver, r.today);
   if (when !== null) return { text: `Waiver expires ${when}`, tone: "warning" };
   if (r.badge === "NO_PASS") return { text: "No pass", tone: "error" };
-  if (r.badge === "EMPLOYEE") return { text: "Employee access", tone: "normal" };
+  if (r.badge === "EMPLOYEE") return OK;
   const countsPunches = r.badge === "PUNCH_CARD" && r.latestVisit;
   if (countsPunches && r.punchesLeft === 0) return { text: "Last visit on the card", tone: "warning" };
   if (r.firstVisit) return { text: "First visit", tone: "normal" };
-  if (r.badge === "MEMBER") return { text: "Gym access", tone: "normal" };
-  if (r.badge === "DAY_PASS") return { text: "Day pass", tone: "normal" };
-  if (!countsPunches) return { text: "Punch card", tone: "normal" };
+  // A member, a day pass, or an older punch-card visit (its count is gone).
+  if (!countsPunches) return OK;
   return { text: `${r.punchesLeft} visit${r.punchesLeft === 1 ? "" : "s"} left`, tone: "normal" };
 }

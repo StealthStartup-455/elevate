@@ -27,7 +27,7 @@ test("the Check-in page lists today's check-ins with badge, waiver and message",
   expect(await rows.count()).toBeGreaterThan(1);
   expect(await rows.count()).toBeLessThanOrEqual(26);
   await expect(table(page).getByText("Member").first()).toBeVisible();
-  await expect(table(page).getByText(/Gym access|First visit/).first()).toBeVisible();
+  await expect(table(page).getByText(/Nothing to note|First visit/).first()).toBeVisible();
   await expect(main(page).getByText(/^1–\d+ of \d+$/)).toBeVisible();
 });
 

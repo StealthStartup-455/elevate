@@ -14,6 +14,7 @@ import {
   startOfGymDay,
   waiverExpiresWhen,
   waiverLabel,
+  NOTHING_TO_NOTE,
 } from "./day";
 
 // Vancouver times stay before Nov 2026: BC keeps UTC-7 all year from then
@@ -245,9 +246,14 @@ describe("rowMessage", () => {
       ...r,
     });
 
-  it("says what let them in", () => {
-    expect(row()).toEqual({ text: "Gym access", tone: "normal" });
-    expect(row({ badge: "DAY_PASS" })).toEqual({ text: "Day pass", tone: "normal" });
+  it("has nothing to note on a normal visit, since the Badge says what let them in (issue 280)", () => {
+    const ok = { text: NOTHING_TO_NOTE, tone: "ok" };
+    expect(row()).toEqual(ok);
+    expect(row({ badge: "DAY_PASS" })).toEqual(ok);
+    expect(row({ badge: "EMPLOYEE" })).toEqual(ok);
+  });
+
+  it("says how many visits are left on a punch card", () => {
     expect(row({ badge: "PUNCH_CARD", punchesLeft: 4 })).toEqual({ text: "4 visits left", tone: "normal" });
     expect(row({ badge: "PUNCH_CARD", punchesLeft: 1 }).text).toBe("1 visit left");
     expect(row({ badge: "NO_PASS" })).toEqual({ text: "No pass", tone: "error" });
@@ -263,7 +269,7 @@ describe("rowMessage", () => {
   });
 
   it("only counts punches on the climber's latest visit, since older counts are gone", () => {
-    expect(row({ badge: "PUNCH_CARD", punchesLeft: 0, latestVisit: false })).toEqual({ text: "Punch card", tone: "normal" });
+    expect(row({ badge: "PUNCH_CARD", punchesLeft: 0, latestVisit: false })).toEqual({ text: NOTHING_TO_NOTE, tone: "ok" });
   });
 
   it("puts a waiver about to run out first", () => {
