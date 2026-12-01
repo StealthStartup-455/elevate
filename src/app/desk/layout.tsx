@@ -10,6 +10,8 @@ import DeskCamera from "@/features/check-ins/components/DeskCamera";
 import { requireStaff } from "@/features/auth/staff";
 import { canSeeMetrics } from "@/features/metrics/queries";
 import { isPosEnabled } from "@/features/pos/queries";
+import { getDeskBranding } from "@/features/gyms/branding";
+import GymBrand from "@/features/gyms/components/GymBrand";
 
 export default function DeskLayout({ children }: LayoutProps<"/desk">) {
   return (
@@ -20,6 +22,9 @@ export default function DeskLayout({ children }: LayoutProps<"/desk">) {
             <Link href="/desk" aria-label="Elevate home" className="mr-4 flex">
               <Logo />
             </Link>
+            <Suspense fallback={null}>
+              <DeskBrand />
+            </Suspense>
             <NavLink href="/desk" exact>
               Check-in
             </NavLink>
@@ -31,6 +36,9 @@ export default function DeskLayout({ children }: LayoutProps<"/desk">) {
             <NavLink href="/desk/waivers">Waivers</NavLink>
             <Suspense fallback={null}>
               <MetricsLink />
+            </Suspense>
+            <Suspense fallback={null}>
+              <SettingsLink />
             </Suspense>
             {/* On every desk page, so a scan shows wherever staff are (#127, #225). */}
             <div className="ml-auto flex items-center gap-2">
@@ -45,6 +53,15 @@ export default function DeskLayout({ children }: LayoutProps<"/desk">) {
       </StaffOnly>
     </Suspense>
   );
+}
+
+async function DeskBrand() {
+  const gym = await getDeskBranding();
+  return <div className="mr-4 max-w-narrow"><GymBrand name={gym.name} logoDataUrl={gym.logoDataUrl} /></div>;
+}
+
+async function SettingsLink() {
+  return (await getDeskBranding()).canEdit ? <NavLink href="/desk/settings">Settings</NavLink> : null;
 }
 
 // Keeps anyone who isn't staff from seeing the desk at all. Not the only
