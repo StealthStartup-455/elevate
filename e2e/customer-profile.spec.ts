@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
-import { signUpDemoCustomer } from "./climber";
+import { openTab, signUpDemoCustomer } from "./climber";
 
 test.use({ actionTimeout: 15_000 });
 const expect = baseExpect.configure({ timeout: 15_000 });
@@ -16,7 +16,7 @@ async function screenshots(page: Page, name: string) {
 
 test("account settings sync across gyms while customer notes stay private to each gym", async ({ browser }) => {
   test.setTimeout(180_000);
-  const customerContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const customerContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
   const ownerContext = await browser.newContext();
   const deskContext = await browser.newContext();
   const customer = await customerContext.newPage();
@@ -66,6 +66,9 @@ test("account settings sync across gyms while customer notes stay private to eac
     await settings.getByRole("button", { name: "Save account settings" }).click();
     await expect(settings.getByText("Account settings saved.", { exact: true })).toBeVisible();
     await screenshots(customer, "account-settings-mobile");
+    await customer.goto("/me/membership");
+    expect(await customer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await openTab(customer, "Check in");
 
     await customer.getByRole("button", { name: gymName, exact: true }).click();
     await customer.getByRole("menuitem", { name: "Elevate Demo Gym", exact: true }).click();
@@ -93,9 +96,13 @@ test("account settings sync across gyms while customer notes stay private to eac
     await panel.getByRole("textbox", { name: "Customer notes", exact: true }).scrollIntoViewIfNeeded();
     await expect(panel.getByRole("textbox", { name: "Customer notes", exact: true })).toBeInViewport();
     await panel.getByRole("textbox", { name: "Customer notes", exact: true }).fill(`${note}\nChecked at the front desk.`);
+    await owner.keyboard.press("Escape");
+    await expect(panel).toBeVisible();
     await panel.getByRole("button", { name: "Save notes", exact: true }).click();
     await expect(panel.getByText("Notes saved.", { exact: true })).toBeVisible();
     await screenshots(owner, "check-in-customer-notes");
+    await owner.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
 
     await desk.goto("/login");
     await desk.getByRole("textbox", { name: "Email", exact: true }).fill("desk");

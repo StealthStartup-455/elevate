@@ -49,12 +49,14 @@ export function useClimberPanel(): Panel | null {
   return useContext(PanelContext);
 }
 
-// The Details tab's edit form is open in the panel (docked or over the page),
+// The Details editor or unsaved notes are open in the panel (docked or over the page),
 // so Esc or a click outside would throw away what staff typed. Read from the
 // page when the key is pressed: a flag passed up through state lags a quick
 // Cancel then Esc by a render or two.
 function editingDetails(): boolean {
-  return !!document.querySelector('[aria-labelledby="climber-panel-title"] form');
+  return !!document.querySelector(
+    '[aria-labelledby="climber-panel-title"] [data-climber-profile-editing="true"]',
+  );
 }
 
 // This page's URL with ?climber set to `id`, or without it; date and page stay.
