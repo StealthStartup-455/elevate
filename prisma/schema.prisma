@@ -90,6 +90,9 @@ model Climber {
   lastName         String
   email            String? // saved lowercased
   phone            String? // saved like +12505551234
+  emergencyContactName String?
+  emergencyContactPhone String?
+  staffNotes       String   @default("") // private to staff at this gym; never serialized in the customer profile
   dateOfBirth      DateTime @db.Date
   authUserId       String? // the login that manages this climber; one parent login can manage several kids
   createdByStaffId String? // empty means they signed themselves up

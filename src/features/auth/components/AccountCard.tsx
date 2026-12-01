@@ -1,6 +1,7 @@
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import ClimberCard from "@/components/climber/ClimberCard";
+import LinkArrow from "@/components/ui/LinkArrow";
 import { getMyMembership } from "@/features/climbers/queries";
 import { logout } from "../actions";
 
@@ -16,6 +17,7 @@ export default async function AccountCard() {
             {firstName} {lastName}
           </Typography>
         </div>
+        <LinkArrow href="/me/settings">Account settings</LinkArrow>
         <form action={logout}>
           <Button type="submit" variant="outlined">
             Log out

@@ -16,6 +16,8 @@ import RevokeMembership from "@/features/climbers/components/RevokeMembership";
 import WaiverStep from "@/features/climbers/components/WaiverStep";
 import { membershipDateLine, revokedLine } from "@/features/climbers/format";
 import { getClimber } from "@/features/climbers/queries";
+import { getStaffCustomerDetails } from "@/features/climbers/profile-queries";
+import CustomerNotes from "@/features/climbers/components/CustomerNotes";
 import type { MembershipStatus } from "@/features/climbers/types";
 import ClimberLabels from "@/features/labels/components/ClimberLabels";
 import { getClimberLabels } from "@/features/labels/queries";
@@ -62,12 +64,13 @@ async function ClimberCard({
   await requireStaff();
   const climber = await getClimber(climberId);
   if (!climber) notFound();
-  const [waiver, gym, labels, manager] = await Promise.all([
+  const [waiver, gym, labels, manager, customerDetails] = await Promise.all([
     getStaffWaiverPanel(climber.id),
     getGymById(climber.gymId),
     // Staff only (#157), so not on Climber, which /me reads too.
     getClimberLabels(climber.id),
     isManager(),
+    getStaffCustomerDetails(climber.id),
   ]);
   // Revoking is for managers and owners (#254); desk staff don't see the button.
   const canRevoke = manager && (climber.membershipStatus === "active" || climber.membershipStatus === "paused");
@@ -79,6 +82,7 @@ async function ClimberCard({
     : membershipDateLine(climber.membershipStatus, climber.membershipRenewsOn, climber.membershipRecurring);
 
   return (
+    <>
     <Card variant="outlined" sx={{ width: "100%", maxWidth: 560, borderRadius: 3 }}>
       <CardContent>
         {justAdded ? (
@@ -157,5 +161,7 @@ async function ClimberCard({
         </Box>
       </CardContent>
     </Card>
+    {customerDetails ? <CustomerNotes key={climber.id} climberId={climber.id} details={customerDetails} /> : null}
+    </>
   );
 }

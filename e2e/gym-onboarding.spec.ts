@@ -27,6 +27,8 @@ test("signup identifies invalid fields and keeps non-secret profile values", asy
   await expect(page.getByText("Enter a valid email address.")).toBeVisible();
   await expect(page.getByText("Enter a date of birth.")).toBeVisible();
   await expect(page.getByText("Enter a password.")).toBeVisible();
+  await expect(page.getByText("Enter an emergency contact's name.")).toBeVisible();
+  await expect(page.getByText("Enter an emergency contact's phone number.")).toBeVisible();
   await expect(page.getByLabel("First name")).toHaveValue("Alex");
 });
 

@@ -15,6 +15,8 @@ const valid = {
   email: "ALEX@example.com",
   password: "password1",
   dateOfBirth: "1998-06-15",
+  emergencyContactName: "Sam Climber",
+  emergencyContactPhone: "250-555-0199",
 };
 
 describe("customer sign-up validation", () => {
@@ -31,6 +33,8 @@ describe("customer sign-up validation", () => {
           phone: "+12505550100",
           email: "alex@example.com",
           dateOfBirth: "1998-06-15",
+          emergencyContactName: "Sam Climber",
+          emergencyContactPhone: "+12505550199",
         },
       },
     });
@@ -44,6 +48,23 @@ describe("customer sign-up validation", () => {
 
   it("accepts a non-empty password without a length rule", () => {
     expect(parseCustomerSignup(form({ ...valid, password: "x" }))).toMatchObject({ ok: true });
+  });
+
+  it.each(["emergencyContactName", "emergencyContactPhone"])("requires %s and preserves non-secret input", (field) => {
+    expect(parseCustomerSignup(form({ ...valid, [field]: "" }))).toMatchObject({
+      ok: false,
+      errors: { [field]: expect.any(String) },
+      values: { firstName: "Alex", [field]: "" },
+    });
+  });
+
+  it("rejects malformed emergency contact details", () => {
+    expect(parseCustomerSignup(form({
+      ...valid, emergencyContactName: "x".repeat(121), emergencyContactPhone: "12",
+    }))).toMatchObject({
+      ok: false,
+      errors: { emergencyContactName: expect.any(String), emergencyContactPhone: expect.any(String) },
+    });
   });
 
   it("reports phone, date, email, and password errors separately without echoing the password", () => {

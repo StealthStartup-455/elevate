@@ -1,14 +1,15 @@
 import { toStoredPhone } from "@/features/climbers/phone";
 import type { ClimberInput, FieldErrors } from "@/features/climbers/types";
 import { parseClimberInput } from "@/features/climbers/validate";
+import { parseEmergencyContact, type EmergencyContact, type EmergencyContactErrors } from "@/features/climbers/emergency-contact";
 
 export type CustomerSignup = {
   email: string;
   password: string;
-  profile: ClimberInput;
+  profile: ClimberInput & EmergencyContact;
 };
 
-export type SignupFieldErrors = FieldErrors & {
+export type SignupFieldErrors = FieldErrors & EmergencyContactErrors & {
   password?: string;
   gymName?: string;
   ownerName?: string;
@@ -27,19 +28,20 @@ export function signupCredentials(formData: FormData) {
 
 export function parseCustomerSignup(formData: FormData):
   | { ok: true; value: CustomerSignup }
-  | { ok: false; errors: SignupFieldErrors; values: ClimberInput } {
+  | { ok: false; errors: SignupFieldErrors; values: ClimberInput & EmergencyContact } {
   const { email, password, errors: credentialErrors } = signupCredentials(formData);
   const parsed = parseClimberInput(formData);
-  const errors = { ...(!parsed.ok ? parsed.errors : {}), ...credentialErrors };
+  const contact = parseEmergencyContact(formData);
+  const errors = { ...(!parsed.ok ? parsed.errors : {}), ...contact.errors, ...credentialErrors };
   if (!parsed.ok || Object.keys(errors).length > 0) {
-    return { ok: false, errors, values: parsed.ok ? parsed.value : parsed.values };
+    return { ok: false, errors, values: { ...(parsed.ok ? parsed.value : parsed.values), ...contact.values } };
   }
   return {
     ok: true,
     value: {
       email,
       password,
-      profile: { ...parsed.value, phone: toStoredPhone(parsed.value.phone) },
+      profile: { ...parsed.value, ...contact.value, phone: toStoredPhone(parsed.value.phone) },
     },
   };
 }

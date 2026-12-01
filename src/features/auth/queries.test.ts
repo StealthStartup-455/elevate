@@ -31,6 +31,23 @@ beforeEach(() => {
 });
 
 describe("legacy customer profiles", () => {
+  it("uses saved account settings rather than stale signup metadata for future gym joins", async () => {
+    fake.getUser.mockResolvedValue({ data: { user: { id: "legacy-user", user_metadata: {
+      firstName: "Old", lastName: "Name", studentId: "", phone: "+12505550101",
+      email: "", dateOfBirth: "1990-01-01",
+      emergencyContactName: "Old Contact", emergencyContactPhone: "+12505550102",
+    } } } });
+    fake.findClimber.mockResolvedValue({
+      firstName: "New", lastName: "Name", studentId: null, phone: "+12505550103", email: null,
+      dateOfBirth: new Date("1990-01-01"),
+      emergencyContactName: "New Contact", emergencyContactPhone: "+12505550104",
+    });
+    expect((await getCurrentUser())?.customerProfile).toMatchObject({
+      firstName: "New", phone: "+12505550103", studentId: "",
+      emergencyContactName: "New Contact", emergencyContactPhone: "+12505550104",
+    });
+  });
+
   it("uses an existing customer record when signup metadata is absent", async () => {
     expect(await getCurrentUser()).toMatchObject({
       customerProfile: {

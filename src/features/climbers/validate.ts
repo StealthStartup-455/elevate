@@ -24,6 +24,23 @@ export type ParsedClimberInput =
   | { ok: true; value: ClimberInput }
   | { ok: false; errors: FieldErrors; values: ClimberInput };
 
+export function validatePersonalDetails(
+  values: Pick<ClimberInput, "firstName" | "lastName" | "phone">,
+): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!values.firstName) errors.firstName = "Enter a first name.";
+  else if (values.firstName.length > MAX_NAME_LENGTH)
+    errors.firstName = `Use ${MAX_NAME_LENGTH} characters or fewer.`;
+  if (!values.lastName) errors.lastName = "Enter a last name.";
+  else if (values.lastName.length > MAX_NAME_LENGTH)
+    errors.lastName = `Use ${MAX_NAME_LENGTH} characters or fewer.`;
+  const digits = values.phone.replace(/\D/g, "");
+  if (!values.phone) errors.phone = "Enter a phone number.";
+  else if (digits.length < 10 || digits.length > 15)
+    errors.phone = "Enter a valid phone number, including area code.";
+  return errors;
+}
+
 export function parseClimberInput(
   formData: FormData,
   now: Date = new Date(),
@@ -37,23 +54,11 @@ export function parseClimberInput(
     dateOfBirth: field(formData, "dateOfBirth"),
   };
 
-  const errors: FieldErrors = {};
-  if (!values.firstName) errors.firstName = "Enter a first name.";
-  else if (values.firstName.length > MAX_NAME_LENGTH)
-    errors.firstName = `Use ${MAX_NAME_LENGTH} characters or fewer.`;
-
-  if (!values.lastName) errors.lastName = "Enter a last name.";
-  else if (values.lastName.length > MAX_NAME_LENGTH)
-    errors.lastName = `Use ${MAX_NAME_LENGTH} characters or fewer.`;
+  const errors = validatePersonalDetails(values);
 
   // Optional (#245): a climber who isn't a student has none. A V number must be well formed.
   if (values.studentId && !isStudentId(values.studentId))
     errors.studentId = "Use a V followed by 8 digits, like V00123456.";
-
-  const digits = values.phone.replace(/\D/g, "");
-  if (!values.phone) errors.phone = "Enter a phone number.";
-  else if (digits.length < 10 || digits.length > 15)
-    errors.phone = "Enter a valid phone number, including area code.";
 
   // Optional: staff can add a climber who has no email.
   if (values.email && (values.email.length > MAX_EMAIL_LENGTH || !EMAIL.test(values.email)))
