@@ -1,46 +1,83 @@
 import { describe, expect, it } from "vitest";
-import { endOfGymDay, hasDayPass, punchesLeft, summarizeMembership, summarizeWaiver } from "./status";
+import { WAIVER_WARNING_DAYS } from "@/features/check-ins/day";
+import {
+  endOfGymDay,
+  hasDayPass,
+  punchesLeft,
+  summarizeMembership,
+  summarizeWaiver,
+  WAIVER_RENEW_DAYS,
+  waiverExpiresOn,
+} from "./status";
 
 const NOW = new Date("2026-10-20T18:00:00Z");
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 describe("summarizeWaiver", () => {
   it("is missing when the climber never signed", () => {
-    expect(summarizeWaiver(undefined, null, NOW)).toEqual({ status: "missing" });
+    expect(summarizeWaiver([], null, NOW)).toEqual({ status: "missing" });
   });
 
   it("is valid for a year after signing", () => {
-    const result = summarizeWaiver({ signedAt: day("2026-03-01"), version: "v1" }, null, NOW);
+    const result = summarizeWaiver([{ signedAt: day("2026-03-01"), version: "v1" }], null, NOW);
     expect(result).toEqual({ status: "valid", expiresOn: "2027-03-01" });
   });
 
   it("is expired once the year has passed", () => {
-    const result = summarizeWaiver({ signedAt: day("2025-10-01"), version: "v1" }, null, NOW);
+    const result = summarizeWaiver([{ signedAt: day("2025-10-01"), version: "v1" }], null, NOW);
     expect(result).toEqual({ status: "expired", expiresOn: "2026-10-01" });
   });
 
   it("counts an older wording as expired when the gym requires a version", () => {
-    const result = summarizeWaiver({ signedAt: day("2026-09-01"), version: "v1" }, "v2", NOW);
+    const result = summarizeWaiver([{ signedAt: day("2026-09-01"), version: "v1" }], "v2", NOW);
     expect(result.status).toBe("expired");
   });
 
   it("accepts the required version", () => {
-    const result = summarizeWaiver({ signedAt: day("2026-09-01"), version: "v2" }, "v2", NOW);
+    const result = summarizeWaiver([{ signedAt: day("2026-09-01"), version: "v2" }], "v2", NOW);
     expect(result.status).toBe("valid");
   });
   // #125: 5 p.m. on Oct 29 in Victoria is already Oct 30 in UTC.
   const eveningSigned = { signedAt: new Date("2026-10-30T00:00:00Z"), version: "v1" };
 
   it("dates a waiver signed in the evening by the gym's day, not UTC's", () => {
-    const result = summarizeWaiver(eveningSigned, null, NOW, "America/Vancouver");
+    const result = summarizeWaiver([eveningSigned], null, NOW, "America/Vancouver");
     expect(result).toEqual({ status: "valid", expiresOn: "2027-10-29" });
   });
 
   it("stays valid until midnight in the gym's time zone on the expiry day", () => {
     const lastEvening = new Date("2027-10-30T06:59:00Z"); // 11:59 p.m. Oct 29, Victoria
     const nextMorning = new Date("2027-10-30T07:01:00Z"); // 12:01 a.m. Oct 30, Victoria
-    expect(summarizeWaiver(eveningSigned, null, lastEvening, "America/Vancouver").status).toBe("valid");
-    expect(summarizeWaiver(eveningSigned, null, nextMorning, "America/Vancouver").status).toBe("expired");
+    expect(summarizeWaiver([eveningSigned], null, lastEvening, "America/Vancouver").status).toBe("valid");
+    expect(summarizeWaiver([eveningSigned], null, nextMorning, "America/Vancouver").status).toBe("expired");
+  });
+
+  // #198: renewing in the last week carries on from the old date, so it doesn't creep.
+  const first = { signedAt: day("2025-11-01"), version: "v1" };
+
+  it("runs a renewal from the old expiry when signed in its last week", () => {
+    const renewed = { signedAt: day("2026-10-27"), version: "v1" }; // 5 days left
+    expect(summarizeWaiver([renewed, first], null, NOW)).toEqual({ status: "valid", expiresOn: "2027-11-01" });
+  });
+
+  it("keeps the date through several early renewals", () => {
+    const second = { signedAt: day("2026-10-27"), version: "v1" };
+    const third = { signedAt: day("2027-10-30"), version: "v1" };
+    expect(waiverExpiresOn([third, first, second])).toBe("2028-11-01");
+  });
+
+  it("counts from the signing day when re-signed more than a week early", () => {
+    const resigned = { signedAt: day("2026-05-01"), version: "v1" }; // a new wording, months early
+    expect(waiverExpiresOn([first, resigned])).toBe("2027-05-01");
+  });
+
+  it("counts from the signing day once the old one has run out", () => {
+    const late = { signedAt: day("2026-11-05"), version: "v1" };
+    expect(waiverExpiresOn([first, late])).toBe("2027-11-05");
+  });
+
+  it("matches the warning window", () => {
+    expect(WAIVER_RENEW_DAYS).toBe(WAIVER_WARNING_DAYS);
   });
 });
 

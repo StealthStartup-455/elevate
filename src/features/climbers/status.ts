@@ -2,7 +2,8 @@
 // nothing stores them. Pure, so it can be checked without a database.
 import type { MembershipStatus, WaiverStatus } from "./types";
 
-// A signed waiver stays valid for a year. The schema has no expiry column.
+// A signed waiver stays valid for a year (see waiverExpiresOn for renewals).
+// The schema has no expiry column.
 export const WAIVER_VALID_YEARS = 1;
 
 export function isoDay(date: Date): string {
@@ -22,22 +23,58 @@ function addYearsToDay(isoDate: string, years: number): string {
 
 export type WaiverSummary = { status: WaiverStatus; expiresOn?: string };
 
+// A waiver this close to running out can be renewed early (#198). The new one
+// carries on from the old expiry date, so renewing early doesn't lose days.
+export const WAIVER_RENEW_DAYS = 7;
+
+type SignedWaiver = { signedAt: Date; version: string };
+
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
 /**
- * `latest` is the climber's most recent signed waiver. If the gym requires a
- * specific `gymVersion`, an older wording counts as expired and must be re-signed.
+ * When the newest of `signed` runs out (YYYY-MM-DD in `timeZone`). A waiver
+ * lasts WAIVER_VALID_YEARS from the day it's signed, except a renewal signed
+ * within WAIVER_RENEW_DAYS of the previous one running out: that lasts from
+ * the old expiry date, so the date doesn't creep earlier each year. Signed any
+ * earlier (a new wording, say), it counts from the day it's signed, so one
+ * signature never covers much more than a year.
+ */
+export function waiverExpiresOn(signed: SignedWaiver[], timeZone = "UTC"): string | undefined {
+  let expiresOn: string | undefined;
+  const oldestFirst = [...signed].sort((a, b) => a.signedAt.getTime() - b.signedAt.getTime());
+  for (const waiver of oldestFirst) {
+    const signedOn = isoDayIn(waiver.signedAt, timeZone);
+    const left = expiresOn === undefined ? -1 : daysBetween(signedOn, expiresOn);
+    const from = left >= 0 && left <= WAIVER_RENEW_DAYS ? expiresOn! : signedOn;
+    expiresOn = addYearsToDay(from, WAIVER_VALID_YEARS);
+  }
+  return expiresOn;
+}
+
+/**
+ * `signed` is the climber's signed waivers, any order (all of them: a renewal's
+ * expiry depends on the one before). If the gym requires a specific
+ * `gymVersion`, an older wording on the newest counts as expired and must be
+ * re-signed.
  *
  * Dates are the gym's (#125): a waiver signed on Oct 29 in the gym's time zone
  * expires on Oct 29 a year later, and is valid until midnight that day there.
  * In UTC, a waiver signed in the evening in Victoria counted as the next day.
  */
 export function summarizeWaiver(
-  latest: { signedAt: Date; version: string } | undefined,
+  signed: SignedWaiver[],
   gymVersion: string | null,
   now: Date,
   timeZone = "UTC",
 ): WaiverSummary {
+  const latest = signed.reduce<SignedWaiver | undefined>(
+    (newest, w) => (!newest || w.signedAt > newest.signedAt ? w : newest),
+    undefined,
+  );
   if (!latest) return { status: "missing" };
-  const expiresOn = addYearsToDay(isoDayIn(latest.signedAt, timeZone), WAIVER_VALID_YEARS);
+  const expiresOn = waiverExpiresOn(signed, timeZone)!;
   // Noon UTC on that date is the same date in any gym's time zone in the Americas.
   const validUntil = endOfGymDay(new Date(`${expiresOn}T12:00:00Z`), timeZone);
   const current = !gymVersion || latest.version === gymVersion;

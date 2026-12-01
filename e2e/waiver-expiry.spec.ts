@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signWaiverForm } from "./sign-waiver";
 
 // A waiver running out within a week (#198): the climber is nudged to renew it on
 // their phone, and staff see when it runs out, with signing at the desk as the
-// fallback. Needs the demo login and the seed: one of today's members signed a
-// year ago less a few days, so the table says "Waiver expires …".
+// fallback. Renewing carries on from the old date. Needs the demo login and the
+// seed: one of today's members signed 361 days ago, so the table says "Waiver
+// expires …" (and this test renews it, so it needs a fresh seed to run again).
 
 async function logIn(page: Page, username: string, landsOn: RegExp) {
   await page.goto("/login");
@@ -56,5 +58,21 @@ test("staff and the climber both see a waiver running out this week, and the cli
   await ready.getByRole("link", { name: "Renew the waiver" }).click();
   await expect(phone).toHaveURL(/\/me\/waiver/);
   await expect(phone.getByText(`Your waiver runs out ${when}`)).toBeVisible();
+
+  // Renewing early runs a year from the old date, not from today, so the date doesn't creep.
+  await signWaiverForm(phone);
+  const allSet = phone.getByText(/You.re all set until/);
+  await expect(allSet).toBeVisible();
+  const until = Date.parse(((await allSet.textContent()) ?? "").replace(/^.*until\s*|\.$/g, ""));
+  const yearFromToday = new Date();
+  yearFromToday.setFullYear(yearFromToday.getFullYear() + 1);
+  const daysLater = Math.round((until - yearFromToday.getTime()) / 86_400_000);
+  expect(daysLater).toBeGreaterThanOrEqual(2); // seeded to run out in about 4 days
+  expect(daysLater).toBeLessThanOrEqual(6);
+
+  // The nudge is gone.
+  await phone.goto("/me");
+  await expect(phone.getByRole("main")).toBeVisible();
+  await expect(phone.getByText(/Waiver runs out/)).toHaveCount(0);
   await context.close();
 });

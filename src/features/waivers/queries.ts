@@ -64,13 +64,15 @@ export async function getWaiverStatus(
   const climber = await db.climber.findUnique({ where: { id: climberId }, select: { gymId: true } });
   const gym = climber ? await getGymById(climber.gymId) : null;
   if (!gym) return { status: "missing" };
-  const latest = await db.waiver.findFirst({
+  // All of them, newest first: a renewal's expiry depends on the one before (#198).
+  const signed = await db.waiver.findMany({
     where: { gymId: gym.id, climberId },
     orderBy: { signedAt: "desc" },
     select: { id: true, signedAt: true, version: true },
   });
+  const latest = signed[0];
   const now = new Date();
-  const summary = summarizeWaiver(latest ?? undefined, gym.waiverVersion, now, gym.timeZone);
+  const summary = summarizeWaiver(signed, gym.waiverVersion, now, gym.timeZone);
   // Running out within a week: the sign pages let them renew early (#198).
   const expiresWhen = waiverExpiresWhen(summary, gymDay(now, gym.timeZone)) ?? undefined;
   return { ...summary, waiverId: latest?.id, expiresWhen };
@@ -136,13 +138,15 @@ export async function getStaffWaiverPanel(climberId: string): Promise<StaffWaive
   if (!staff || !UUID.test(climberId)) return { status: "missing" };
   const gym = await getGymById(staff.gymId);
   if (!gym) return { status: "missing" };
-  const latest = await db.waiver.findFirst({
+  // All of them, newest first: a renewal's expiry depends on the one before (#198).
+  const signed = await db.waiver.findMany({
     where: { gymId: gym.id, climberId },
     orderBy: { signedAt: "desc" },
     select: { id: true, signedAt: true, version: true },
   });
+  const latest = signed[0];
   const now = new Date();
-  const summary = summarizeWaiver(latest ?? undefined, gym.waiverVersion, now, gym.timeZone);
+  const summary = summarizeWaiver(signed, gym.waiverVersion, now, gym.timeZone);
   return {
     ...summary,
     expiresWhen: waiverExpiresWhen(summary, gymDay(now, gym.timeZone)) ?? undefined,
