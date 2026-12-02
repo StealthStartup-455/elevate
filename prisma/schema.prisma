@@ -21,6 +21,7 @@ datasource db {
 model Gym {
   id            String    @id @default(uuid())
   name          String
+  logoDataUrl   String? // server-normalized, small PNG; no external image URLs
   slug          String    @unique // used in the sign-up link: /join/<slug>
   timeZone      String    @default("America/Vancouver")
   system        GymSystem @default(ELEVATE) // where passes and waivers really live
