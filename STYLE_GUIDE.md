@@ -383,7 +383,7 @@ The member side (`/me`) is a phone app for climbers, not a front-desk tool, so i
 | Cards | 1px border, 6px corners | No border, white on grey, 20px corners, 20px padding |
 | Buttons | 28px, 4px corners, tinted secondary | 48px (44px small, 56px large), 14px corners; secondary is white with a border |
 | Accent | Teal actions, slate-blue navigation | Teal only: actions, the current tab, links, meters |
-| Navigation | Top nav, sidebar | Bottom `TabBar`, every tap target at least 44px |
+| Navigation | Top nav, sidebar | Bottom `TabBar`, 22px icons and 11px single-line labels; every tap target at least 44px |
 
 ### Color
 
@@ -420,7 +420,7 @@ Status keeps the desk's rule: green, amber and red describe state only and alway
 2. One teal (`contained`) button per card. Quiet actions are `outlined`.
 3. One `Announcement` per screen, and only when there's something to announce.
 4. Lead with the answer: "Open now", "Moderate", "You're in". Details are `secondary`.
-5. Nothing smaller than 13px, and only `label` that small.
+5. Nothing smaller than 13px, and only `label` that small, except the bottom tab bar's 11px labels so all six tabs fit on phones. Tab columns accommodate the full words without wrapping or truncation; other text sizes are unchanged.
 
 ## Changing the system
 

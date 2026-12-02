@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import ClimberCard from "@/components/climber/ClimberCard";
-import LinkArrow from "@/components/ui/LinkArrow";
 import AccountSettingsForm from "@/features/climbers/components/AccountSettingsForm";
 import { getAccountProfile } from "@/features/climbers/profile-queries";
 import LogoutButton from "@/features/auth/components/LogoutButton";
@@ -15,7 +14,6 @@ export default function AccountSettingsPage() {
       <Suspense fallback={<Typography variant="secondary">Loading account settings…</Typography>}>
         <Settings />
       </Suspense>
-      <LinkArrow href="/me/membership">Back to membership</LinkArrow>
     </div>
   );
 }

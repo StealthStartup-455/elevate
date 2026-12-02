@@ -4,6 +4,7 @@ import Box from "@mui/material/Box";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { tabBar } from "@/components/ui/theme/climber/tokens";
+import { climberTabBarStyles } from "@/components/ui/theme/climber/theme";
 import { CalendarIcon, CardIcon, CompassIcon, HomeIcon, QrIcon, SettingsIcon } from "./icons";
 
 export const CLIMBER_TABS = [
@@ -61,7 +62,7 @@ export function TabBarView({ active, sticky = true }: { active: ClimberTab | nul
           maxWidth: 560,
           height: tabBar.height,
           display: "grid",
-          gridTemplateColumns: `repeat(${CLIMBER_TABS.length}, minmax(0, 1fr))`,
+          ...climberTabBarStyles.list,
         }}
       >
         {CLIMBER_TABS.map(({ href, label, Icon }) => {
@@ -83,6 +84,7 @@ export function TabBarView({ active, sticky = true }: { active: ClimberTab | nul
                   borderRadius: 3.5,
                   color: on ? "primary.main" : "text.secondary",
                   typography: "label",
+                  ...climberTabBarStyles.tab,
                   fontWeight: on ? 800 : 600,
                   textDecoration: "none",
                   transition: "color 120ms",
@@ -90,8 +92,8 @@ export function TabBarView({ active, sticky = true }: { active: ClimberTab | nul
                   "&:focus-visible": { outline: 2, outlineColor: "primary.main", outlineOffset: -2 },
                 }}
               >
-                <Icon size={26} strokeWidth={on ? 2.3 : 2} />
-                <Box component="span" sx={{ maxWidth: "100%", textAlign: "center", overflowWrap: "anywhere" }}>
+                <Icon size={tabBar.icon} strokeWidth={on ? 2.3 : 2} />
+                <Box component="span" sx={climberTabBarStyles.label}>
                   {label}
                 </Box>
               </Box>

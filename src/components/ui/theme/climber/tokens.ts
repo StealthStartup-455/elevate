@@ -141,4 +141,4 @@ export const climberRadius = {
 } as const;
 
 // The bottom tab bar: 64px of tabs plus the phone's home-indicator inset.
-export const tabBar = { height: 64 } as const;
+export const tabBar = { height: 64, icon: 22, labelSize: 11 } as const;

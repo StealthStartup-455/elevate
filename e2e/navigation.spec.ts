@@ -58,6 +58,7 @@ test("account settings uses the bottom gear tab, with no header button and logou
   await expect(page.getByRole("button", { name: "Log out", exact: true })).toHaveCount(0);
   await settings.click();
   await expect(page).toHaveURL(/\/me\/settings$/);
+  await expect(page.getByRole("link", { name: "Back to membership" })).toHaveCount(0);
   await expect(settings).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Home", exact: true })).not.toHaveAttribute("aria-current", "page");
 
@@ -74,6 +75,12 @@ test("account settings uses the bottom gear tab, with no header button and logou
         expect(target.height).toBeGreaterThanOrEqual(44);
         expect(label.x).toBeGreaterThanOrEqual(target.x);
         expect(label.x + label.width).toBeLessThanOrEqual(target.x + target.width + 1);
+        const labelLayout = await tab.locator("span").evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { height: element.getBoundingClientRect().height, lineHeight: Number.parseFloat(style.lineHeight) };
+        });
+        expect(labelLayout.height).toBeLessThanOrEqual(labelLayout.lineHeight + 1);
+        expect(await tab.locator("span").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
       }
       const path = test.info().outputPath(`account-settings-${width}-${colorScheme}.png`);
       await page.screenshot({ path, fullPage: true });
