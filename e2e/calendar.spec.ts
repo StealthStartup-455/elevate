@@ -59,7 +59,18 @@ test("a climber sees the gym's week, events and wall resets on their phone", asy
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
   await expect(main.getByRole("button", { name: "Hide busy times" })).toHaveAttribute("aria-expanded", "true");
-  await expect(main.getByRole("img", { name: /^Usually on Today/ })).toBeVisible();
+  const todayBars = main.getByRole("img", { name: /^Usually on Today/ });
+  await expect(todayBars).toBeVisible();
+
+  // Pointing at a bar says which hour it is (#243). Closed hours draw no bar and have no
+  // tooltip; MUI puts an open hour's text in `title` until its tooltip opens.
+  const bar = todayBars.locator("[title]").first();
+  const hour = await bar.getAttribute("title");
+  expect(hour).toMatch(/^\d{1,2} (AM|PM)$/);
+  // The first open hour is also labelled above its bar.
+  await expect(todayBars).toContainText(hour!);
+  await bar.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(hour!);
 
   await expect(main.getByText("Wall resets", { exact: true })).toBeVisible();
   await expect(main).toContainText("New climbs, V0 to V6.");

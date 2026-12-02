@@ -1,0 +1,34 @@
+# 2026-12-01 21:01 UTC: Busy-times bars say their hour on hover or tap, and day strips label their ends
+
+- **Developer:** Scott-Squires
+- **AI tool / model:** Claude Code (claude-opus-5-5)
+- **Issue / PR:** StealthStartup-455/elevate#243 / no PR yet (the developer reviews first)
+- **Branch:** `feature/243-busyness-time-labels`
+- **What the agent did:**
+  - `BusyBar` gains an optional `hour` ("6 PM"). `BusyBars` wraps each open hour's column in an MUI `Tooltip` showing it; closed hours (no bar) get none.
+  - The hover and tap target is the whole column, not just the painted bar, so a short quiet-hour bar is as easy to hit as a tall one.
+  - `BusyBars` gains `ends`: a row above the bars labels the first open hour (starting at its bar) and the last (ending at its bar), in `label` text, `text.secondary`. `WeekHours` turns it on for each day's strip under "Show busy times".
+  - `weekRows` in `CustomerBusyness` sets `hour` with `formatClock`, so the "Hours this week" strips and the "Right now" card's today chart both get tooltips.
+  - The `/style-guide` Climber app demo passes hours (6 AM onward) so the live reference shows the tooltip.
+  - `e2e/calendar.spec.ts`: after opening busy times, today's strip shows its first open hour as a label, and hovering that bar shows the same hour in a tooltip.
+- **Files touched:** `src/components/climber/BusyBars.tsx`, `src/features/analytics/components/{CustomerBusyness,WeekHours}.tsx`, `src/app/style-guide/climber.tsx`, `e2e/calendar.spec.ts`.
+- **Decisions and why:**
+  - `BusyBars` is now `"use client"` (Tooltip needs event handlers). Its props are plain data, so the server component `CustomerBusyness` still renders it.
+  - `describeChild` on the Tooltip: the hour describes the bar rather than naming it, so no `aria-label` lands on a plain div inside the `role="img"` chart. Screen readers still hear the chart's one summary label; the end labels are `aria-hidden`.
+  - `enterTouchDelay={0}`: MUI's default opens a tooltip only on a long press; the ticket asks for a tap. It closes 1.5 s after the finger lifts (MUI default).
+  - The tooltip shows only the hour, as the ticket asks. The bars are not focusable: a tab stop per hour per day would be over 100 stops.
+  - End labels only on the day strips: the "Right now" chart already has an hour axis under it.
+  - A day with fewer than 4 open hours shows only the first label; on a phone the two would overlap.
+  - The last label is the hour its bar stands for, so a gym closing at 10 PM shows "9 PM" over its last bar while the row's hours say "6 AM – 10 PM".
+  - Both end labels sit in one grid row (`gridRow: 1`): the first spans from its bar to the end, left-aligned; the last spans from the start to its bar, right-aligned. Without the explicit row, auto-placement puts the second on a new line because the areas overlap.
+- **Gotchas:**
+  - The e2e step finds a bar by `[title]`: with `describeChild`, MUI puts the tooltip text in `title` until it opens. Closed hours have no `title`, which is why the test doesn't just take the first or last column.
+  - The running `next dev` kept serving the previous `BusyBars` for server rendering after the edit (touching the file didn't help), which shows as a hydration mismatch on `/style-guide`. Restart `next dev` after pulling this branch.
+  - #243 was still closed on GitHub when this was written, although the developer's comment there moves it back to in progress.
+- **Open follow-ups:** None.
+- **Verification:**
+  - On `dev` 154b01a. `npm run lint` clean; `npx tsc --noEmit` clean; `npm test` 508 passed, 2 todo.
+  - `npm run build` (tooltips only, before the end labels) compiled and listed every route, then exited 1 on a Next.js security advisory check about the installed Next version, unrelated to this change.
+  - `/style-guide` in the browser, light and dark: hovering above a short bar shows "9 AM", the current-hour bar "8 PM"; a simulated tap opens "6 PM" and it closes about 1.5 s after release.
+  - End labels checked with a temporary strip on `/style-guide` (removed): "7 AM" starts at the first open bar's left edge and "8 PM" ends at the last open bar's right edge; a 3-hour day shows only "11 AM". Readable in light and dark.
+  - The new e2e steps were not run locally (they need a server with `DEMO_MODE=true`); CI runs them.
