@@ -16,7 +16,7 @@ export async function getAccountProfile(): Promise<AccountProfile | null> {
           emergencyContactName: true, emergencyContactPhone: true,
         },
       })
-    : user?.customerProfile;
+    : user?.accountProfile;
   if (demoId && !profile) return null;
   return {
     firstName: profile?.firstName ?? "",

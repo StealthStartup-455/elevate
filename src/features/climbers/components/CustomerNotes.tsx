@@ -21,58 +21,51 @@ export default function CustomerNotes({
   details: StaffCustomerDetails;
   onChanged?: () => Promise<void>;
 }) {
-  const [dirty, setDirty] = useState(false);
+  const [notesDraft, setNotesDraft] = useState<string | null>(null);
   const [editingContact, setEditingContact] = useState(false);
-  const [savedContact, setSavedContact] = useState<EmergencyContact>();
-  const [contactState, contactAction, contactPending] = useActionState<EmergencyContactState, FormData>(
-    async (prev, formData) => {
-      const result = await saveCustomerEmergencyContact(climberId, prev, formData);
-      if (result.status === "success") {
-        setSavedContact(result.values);
-        setEditingContact(false);
-        await onChanged?.();
-      }
-      return result;
-    },
-    { status: "idle" },
-  );
-  const contact = savedContact ?? details;
-  const contactValues = contactState.values ?? details;
+  const [contactMessage, setContactMessage] = useState<string>();
+  if (notesDraft !== null && notesDraft === details.staffNotes) setNotesDraft(null);
+  const dirty = notesDraft !== null && notesDraft !== details.staffNotes;
   const [state, action, pending] = useActionState<CustomerNotesState, FormData>(
     async (prev, formData) => {
       const result = await saveCustomerNotes(climberId, prev, formData);
       if (result.status === "success") {
-        setDirty(false);
         await onChanged?.();
+        setNotesDraft(null);
       }
       return result;
     },
     { status: "idle" },
   );
   const button = <Button type="submit" variant="contained" disabled={pending}>{pending ? "Saving…" : "Save notes"}</Button>;
-  const contactButton = <Button type="submit" variant="outlined" disabled={contactPending}>{contactPending ? "Saving…" : "Save emergency contact"}</Button>;
-  const cancelButton = <Button variant="outlined" disabled={contactPending} onClick={() => setEditingContact(false)}>Cancel</Button>;
   return (
     <Card className="shrink-0">
       <CardContent className="flex flex-col gap-3">
         {editingContact ? (
-          <form action={contactAction} noValidate className="flex flex-col gap-3" data-climber-profile-editing="true" key={JSON.stringify(contactValues)}>
-            <EmergencyContactFields values={contactValues} errors={contactState.errors} />
-            {contactState.status === "error" && contactState.message ? <Alert severity="error">{contactState.message}</Alert> : null}
-            {contactPending ? <DisabledReason reason="Saving the emergency contact.">{contactButton}</DisabledReason> : contactButton}
-            {contactPending ? <DisabledReason reason="Saving the emergency contact.">{cancelButton}</DisabledReason> : cancelButton}
-          </form>
+          <ContactEditor
+            climberId={climberId}
+            contact={details}
+            onCancel={() => setEditingContact(false)}
+            onSaved={async (message) => {
+              await onChanged?.();
+              setContactMessage(message);
+              setEditingContact(false);
+            }}
+          />
         ) : (
           <div className="flex flex-col items-start gap-1">
             <Typography variant="cardTitle">Emergency contact</Typography>
-            {contact.emergencyContactName && contact.emergencyContactPhone ? (
+            {details.emergencyContactName && details.emergencyContactPhone ? (
               <>
-                <Typography variant="body">{contact.emergencyContactName}</Typography>
-                <Typography variant="body">{formatPhone(contact.emergencyContactPhone)}</Typography>
+                <Typography variant="body">{details.emergencyContactName}</Typography>
+                <Typography variant="body">{formatPhone(details.emergencyContactPhone)}</Typography>
               </>
             ) : <Typography variant="secondary">No emergency contact provided.</Typography>}
-            {contactState.status === "success" ? <Alert severity="success">{contactState.message}</Alert> : null}
-            <Button variant="outlined" onClick={() => setEditingContact(true)}>Edit emergency contact</Button>
+            {contactMessage ? <Alert severity="success">{contactMessage}</Alert> : null}
+            <Button variant="outlined" onClick={() => {
+              setContactMessage(undefined);
+              setEditingContact(true);
+            }}>Edit emergency contact</Button>
           </div>
         )}
         <form
@@ -80,7 +73,6 @@ export default function CustomerNotes({
           noValidate
           className="flex flex-col gap-3"
           data-climber-profile-editing={dirty ? "true" : undefined}
-          key={JSON.stringify([climberId, state.notes])}
         >
           <Typography variant="cardTitle">Staff notes</Typography>
           <TextField
@@ -89,8 +81,8 @@ export default function CustomerNotes({
             multiline
             minRows={3}
             fullWidth
-            defaultValue={state.notes ?? details.staffNotes}
-            onChange={() => setDirty(true)}
+            value={notesDraft ?? details.staffNotes}
+            onChange={(event) => setNotesDraft(event.target.value)}
             helperText={`Only staff at this gym can see these notes. Maximum ${MAX_STAFF_NOTES_LENGTH.toLocaleString("en-CA")} characters.`}
           />
           {state.message ? <Alert severity={state.status === "success" ? "success" : "error"}>{state.message}</Alert> : null}
@@ -98,5 +90,35 @@ export default function CustomerNotes({
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+function ContactEditor({
+  climberId, contact, onCancel, onSaved,
+}: {
+  climberId: string;
+  contact: EmergencyContact;
+  onCancel: () => void;
+  onSaved: (message: string | undefined) => Promise<void>;
+}) {
+  const [initialValues] = useState(contact);
+  const [state, action, pending] = useActionState<EmergencyContactState, FormData>(
+    async (prev, formData) => {
+      const result = await saveCustomerEmergencyContact(climberId, prev, formData);
+      if (result.status === "success") await onSaved(result.message);
+      return result;
+    },
+    { status: "idle" },
+  );
+  const values = state.values ?? initialValues;
+  const save = <Button type="submit" variant="outlined" disabled={pending}>{pending ? "Saving…" : "Save emergency contact"}</Button>;
+  const cancel = <Button variant="outlined" disabled={pending} onClick={onCancel}>Cancel</Button>;
+  return (
+    <form action={action} noValidate className="flex flex-col gap-3" data-climber-profile-editing="true" key={JSON.stringify(values)}>
+      <EmergencyContactFields values={values} errors={state.errors} />
+      {state.status === "error" && state.message ? <Alert severity="error">{state.message}</Alert> : null}
+      {pending ? <DisabledReason reason="Saving the emergency contact.">{save}</DisabledReason> : save}
+      {pending ? <DisabledReason reason="Saving the emergency contact.">{cancel}</DisabledReason> : cancel}
+    </form>
   );
 }

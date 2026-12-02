@@ -121,9 +121,9 @@ export async function submitWaiver(
 
   const list = await headers();
   const user = await getCurrentUser();
-  const customerSigning = !(await getStaffContext()) && (
-    user ? climber.authUserId === user.authUserId : climberId === (await getSessionClimberId())
-  );
+  const customerSigning = user
+    ? climber.authUserId === user.authUserId
+    : climberId === (await getSessionClimberId());
   const waiver = await db.$transaction(async (tx) => {
     const signed = await tx.waiver.create({
       data: {

@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCurrentUser, findDemoStaffSession } from "./queries";
 import { signDemoDeskSession } from "./demo-credentials";
+import { getAccountProfile } from "@/features/climbers/profile-queries";
+import { updateAccountProfile } from "@/features/climbers/profile-actions";
 
 const fake = vi.hoisted(() => ({
   getUser: vi.fn(),
+  updateUser: vi.fn(),
   findStaff: vi.fn(),
   findClimber: vi.fn(),
   findClimbers: vi.fn(),
 }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: fake.getUser } }),
+  createClient: async () => ({ auth: { getUser: fake.getUser, updateUser: fake.updateUser } }),
 }));
 vi.mock("@/lib/db", () => ({
   db: {
@@ -18,6 +21,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("./session", () => ({ getActiveClimberId: vi.fn(), getDemoClimberId: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -66,6 +70,26 @@ describe("legacy customer profiles", () => {
     } } } });
     fake.findClimber.mockResolvedValue(null);
     expect((await getCurrentUser())?.customerProfile).toBeUndefined();
+  });
+
+  it("reloads saved account settings even when a legacy account cannot yet join a gym", async () => {
+    const savedSettings = {
+      firstName: "Legacy", lastName: "Customer", phone: "+12505550101",
+      emergencyContactName: "Emergency Contact", emergencyContactPhone: "+12505550102",
+    };
+    fake.findClimber.mockResolvedValue(null);
+    fake.findClimbers.mockResolvedValue([]);
+    let metadata: Record<string, string> = {};
+    fake.getUser.mockImplementation(async () => ({ data: { user: { id: "legacy-user", user_metadata: metadata } } }));
+    fake.updateUser.mockImplementation(async ({ data }: { data: Record<string, string> }) => {
+      metadata = { ...metadata, ...data };
+      return { error: null };
+    });
+    const form = new FormData();
+    for (const [key, value] of Object.entries(savedSettings)) form.set(key, value);
+    expect(await updateAccountProfile({ status: "idle" }, form)).toMatchObject({ status: "success" });
+    expect((await getCurrentUser())?.customerProfile).toBeUndefined();
+    expect(await getAccountProfile()).toEqual(savedSettings);
   });
 });
 

@@ -104,7 +104,7 @@ describe("selected gym waiver flow", () => {
     expect(await getSignedWaiver(signed.waiverId!)).toBeNull();
   });
 
-  it.each(["demo customer", "customer", "staff"] as const)("captures contacts from a %s signature with the correct account or gym scope", async (signer) => {
+  it.each(["demo customer", "customer", "staff customer", "staff", "staff assisting another account"] as const)("captures contacts from a %s signature with the correct account or gym scope", async (signer) => {
     await db.climber.update({ where: { id: climberId }, data: { authUserId: "waiver-account" } });
     const linked = await db.climber.create({
       data: { gymId: firstGymId, authUserId: "waiver-account", firstName: "Alex", lastName: "Climber", dateOfBirth: new Date("1990-01-01") },
@@ -112,18 +112,29 @@ describe("selected gym waiver flow", () => {
     const previous = await db.waiver.create({
       data: { gymId: secondGymId, climberId, version: "v1", signedByName: "Alex Climber", emergencyContactName: "Previous Contact", emergencyContactPhone: "+12505550199" },
     });
-    if (signer === "staff") {
+    const selfService = signer === "demo customer" || signer === "customer" || signer === "staff customer";
+    if (signer === "staff" || signer === "staff assisting another account") {
       auth.climberId = undefined;
       auth.staffGymId = secondGymId;
-    } else if (signer === "customer") {
+      if (signer === "staff assisting another account") {
+        auth.user = {
+          authUserId: "another-account", climberIds: [],
+          staff: { id: "staff", name: "Staff", gymId: secondGymId, role: "DESK" },
+        };
+      }
+    } else if (signer === "customer" || signer === "staff customer") {
       auth.climberId = undefined;
-      auth.user = { authUserId: "waiver-account", climberIds: [climberId, linked.id], staff: null };
+      const staff = signer === "staff customer"
+        ? { id: "staff", name: "Staff", gymId: secondGymId, role: "DESK" as const }
+        : null;
+      if (staff) auth.staffGymId = staff.gymId;
+      auth.user = { authUserId: "waiver-account", climberIds: [climberId, linked.id], staff };
     }
     expect(await submitWaiver({ status: "idle" }, signatureForm())).toMatchObject({ status: "success" });
     const contact = { emergencyContactName: "Emergency Contact", emergencyContactPhone: "+12505550100" };
     expect(await getWaiverEmergencyContact(climberId)).toEqual(contact);
     expect(await db.climber.findUniqueOrThrow({ where: { id: linked.id } })).toMatchObject(
-      signer !== "staff" ? contact : { emergencyContactName: null, emergencyContactPhone: null },
+      selfService ? contact : { emergencyContactName: null, emergencyContactPhone: null },
     );
     expect(await db.waiver.findUniqueOrThrow({ where: { id: previous.id } })).toEqual(previous);
   });

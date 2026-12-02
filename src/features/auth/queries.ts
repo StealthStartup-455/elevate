@@ -6,6 +6,7 @@ import { timed } from "@/lib/timing";
 import type { ClimberInput } from "@/features/climbers/types";
 import { parseClimberInput } from "@/features/climbers/validate";
 import type { EmergencyContact } from "@/features/climbers/emergency-contact";
+import type { AccountProfile } from "@/features/climbers/profile";
 import { verifyDemoDeskSession } from "./demo-credentials";
 import { getActiveClimberId, getDemoClimberId } from "./session";
 
@@ -16,6 +17,7 @@ export type CurrentUser = {
   authUserId: string;
   username?: string;
   customerProfile?: ClimberInput & Partial<EmergencyContact>;
+  accountProfile?: AccountProfile;
   staff: { id: string; name: string; role: StaffRole; gymId: string } | null;
   // A parent's login can manage more than one climber.
   climberIds: string[];
@@ -77,6 +79,17 @@ function customerProfile(metadata: Record<string, unknown>): CurrentUser["custom
   } : undefined;
 }
 
+function accountProfile(source: Record<string, unknown>): AccountProfile {
+  const text = (key: keyof AccountProfile) => typeof source[key] === "string" ? source[key] : "";
+  return {
+    firstName: text("firstName"),
+    lastName: text("lastName"),
+    phone: text("phone"),
+    emergencyContactName: text("emergencyContactName"),
+    emergencyContactPhone: text("emergencyContactPhone"),
+  };
+}
+
 // The staff row and climbers behind a Supabase login. The login action already
 // has the user from signInWithPassword, so it calls this directly.
 export async function findAccount(authUserId: string): Promise<CurrentUser> {
@@ -130,6 +143,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     ...(await findAccount(user.id)),
     username: typeof username === "string" ? username : undefined,
     customerProfile: savedProfile ?? customerProfile(user.user_metadata),
+    accountProfile: accountProfile(climber ?? user.user_metadata),
   };
 });
 

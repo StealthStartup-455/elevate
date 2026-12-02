@@ -1,4 +1,4 @@
-import { expect as baseExpect, test, type Page } from "@playwright/test";
+import { expect as baseExpect, test, type Locator, type Page } from "@playwright/test";
 import { openTab, signUpDemoCustomer } from "./climber";
 import { signWaiverForm } from "./sign-waiver";
 
@@ -31,6 +31,7 @@ test("account settings sync across gyms while customer notes stay private to eac
     await signUpDemoCustomer(customer, {
       firstName: "Alex", lastName, phone: "2505550100", dateOfBirth: "1990-01-01",
     });
+
     const firstId = (await customerContext.cookies()).find((cookie) => cookie.name === "elevate_mock_user")?.value;
     expect(firstId).toBeTruthy();
     await customer.goto("/me/waiver");
@@ -160,5 +161,87 @@ test("account settings sync across gyms while customer notes stay private to eac
     await customerContext.close();
     await ownerContext.close();
     await deskContext.close();
+  }
+});
+
+test("desk refreshes adopt saved contacts and notes without replacing active drafts", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const customerContext = await browser.newContext();
+  const staffContext = await browser.newContext();
+  try {
+    const customer = await customerContext.newPage();
+    await signUpDemoCustomer(customer, {
+      firstName: "Refresh", lastName: `Profile${Date.now()}`, phone: "2505550100", dateOfBirth: "1990-01-01",
+    });
+    const climberId = (await customerContext.cookies()).find((cookie) => cookie.name === "elevate_mock_user")?.value;
+    expect(climberId).toBeTruthy();
+    const desk = await staffContext.newPage();
+    await desk.goto("/login");
+    await desk.getByRole("textbox", { name: "Email", exact: true }).fill("desk");
+    await desk.getByLabel("Password").fill("desk");
+    await desk.getByRole("button", { name: "Log in", exact: true }).click();
+    await expect(desk).toHaveURL(/\/desk$/);
+    await desk.goto(`/desk?climber=${climberId}`);
+    const panel = desk.getByRole("complementary");
+    const notes = panel.getByRole("textbox", { name: "Customer notes", exact: true });
+
+    async function saveContact(scope: Locator, name: string) {
+      await scope.getByRole("button", { name: "Edit emergency contact", exact: true }).click();
+      await scope.getByRole("textbox", { name: "Emergency contact name", exact: true }).fill(name);
+      await scope.getByRole("textbox", { name: "Emergency contact phone number", exact: true }).fill("2505550101");
+      await scope.getByRole("button", { name: "Save emergency contact", exact: true }).click();
+      await expect(scope.getByText(name, { exact: true })).toBeVisible();
+    }
+    async function saveNotes(scope: Locator, value: string) {
+      await scope.getByRole("textbox", { name: "Customer notes", exact: true }).fill(value);
+      await scope.getByRole("button", { name: "Save notes", exact: true }).click();
+      await expect(scope.locator('form[data-climber-profile-editing="true"]')).toHaveCount(0);
+      await expect(scope.getByText("Notes saved.", { exact: true })).toBeVisible();
+    }
+    async function refreshPanel() {
+      const response = desk.waitForResponse((response) =>
+        response.request().method() === "POST" && Boolean(response.request().headers()["next-action"]),
+      );
+      await desk.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await response;
+    }
+
+    await saveContact(panel, "First desk contact");
+    await saveNotes(panel, "First desk notes.");
+    const otherDesk = await staffContext.newPage();
+    await otherDesk.goto(`/desk/customers/${climberId}`);
+    const otherMain = otherDesk.getByRole("main");
+    await saveContact(otherMain, "Other desk contact");
+    await saveNotes(otherMain, "Other desk notes.");
+    await refreshPanel();
+    await expect(panel.getByText("Other desk contact", { exact: true })).toBeVisible();
+    await expect(notes).toHaveValue("Other desk notes.");
+    await panel.getByRole("button", { name: "Edit emergency contact", exact: true }).click();
+    const contactName = panel.getByRole("textbox", { name: "Emergency contact name", exact: true });
+    await expect(contactName).toHaveValue("Other desk contact");
+    await contactName.fill("Unsaved contact draft");
+    await notes.fill("Unsaved notes draft.");
+
+    await saveContact(otherMain, "Latest saved contact");
+    await saveNotes(otherMain, "Latest saved notes.");
+    await refreshPanel();
+    await expect(contactName).toHaveValue("Unsaved contact draft");
+    await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(panel.getByText("Latest saved contact", { exact: true })).toBeVisible();
+    await expect(notes).toHaveValue("Unsaved notes draft.");
+    await panel.getByRole("button", { name: "Edit emergency contact", exact: true }).click();
+    await expect(contactName).toHaveValue("Latest saved contact");
+    await panel.getByRole("button", { name: "Cancel", exact: true }).click();
+    await notes.fill("Latest saved notes.");
+    await expect(panel.locator('[data-climber-profile-editing="true"]')).toHaveCount(0);
+    await saveNotes(otherMain, "New notes after discarding the draft.");
+    await refreshPanel();
+    await expect(notes).toHaveValue("New notes after discarding the draft.");
+    await screenshots(desk, "refreshed-customer-details");
+    await desk.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  } finally {
+    await customerContext.close();
+    await staffContext.close();
   }
 });
