@@ -57,6 +57,13 @@ export const CompassIcon = (p: IconProps) => (
   </Svg>
 );
 
+export const SettingsIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M10 3h4l.5 3 2 1L19 5.5l2 3-2.5 1.5v4l2.5 1.5-2 3-2.5-1.5-2 1-.5 3h-4l-.5-3-2-1L5 18.5l-2-3L5.5 14v-4L3 8.5l2-3L7.5 7l2-1z" />
+    <circle cx="12" cy="12" r="3" />
+  </Svg>
+);
+
 export const CheckIcon = (p: IconProps) => (
   <Svg strokeWidth={3} {...p}>
     <path d="M5 12l5 5L19 7" />

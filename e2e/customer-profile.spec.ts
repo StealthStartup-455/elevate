@@ -63,7 +63,8 @@ test("account settings sync across gyms while customer notes stay private to eac
 
     await customer.goto("/me/membership");
     await expect(customer.getByRole("button", { name: "Log out", exact: true })).toHaveCount(0);
-    await customer.getByRole("main").getByRole("link", { name: "Account settings", exact: true }).click();
+    await expect(customer.getByRole("main").getByRole("link", { name: "Account settings", exact: true })).toHaveCount(0);
+    await openTab(customer, "Account settings");
     await expect(customer).toHaveURL(/\/me\/settings$/);
     const settings = customer.getByRole("main");
     await expect(settings.getByRole("textbox", { name: "Emergency contact name", exact: true })).toHaveValue("Jordan Test");

@@ -2,10 +2,9 @@ import { Suspense } from "react";
 import ClimberTheme from "@/components/climber/ClimberTheme";
 import TabBar, { TabBarView } from "@/components/climber/TabBar";
 import CurrentGymSwitcher from "@/features/gyms/components/CurrentGymSwitcher";
-import LinkButton from "@/features/climbers/components/LinkButton";
 
 // The climber app: its own phone look (STYLE_GUIDE.md, "Climber app") and a bottom tab bar
-// for Home, Check in, Membership and Classes (#101). Account controls stay in the header.
+// including Account settings. Customer logout is available inside Account settings only.
 export default function MeLayout({ children }: LayoutProps<"/me">) {
   return (
     <ClimberTheme>
@@ -14,11 +13,6 @@ export default function MeLayout({ children }: LayoutProps<"/me">) {
           <Suspense fallback={null}>
             <CurrentGymSwitcher />
           </Suspense>
-          <div className="ml-auto flex items-center gap-2">
-            <LinkButton href="/me/settings" variant="outlined" size="small" color="secondary">
-              Account settings
-            </LinkButton>
-          </div>
         </div>
         {children}
       </main>

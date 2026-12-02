@@ -97,7 +97,7 @@ test("release check: a new climber joins, signs, logs back in, buys a pass and c
 
   await test.step("sign in again: the climber logs out and back in", async () => {
     await expect(phone.getByRole("button", { name: "Log out", exact: true })).toHaveCount(0);
-    await phone.getByRole("link", { name: "Account settings", exact: true }).click();
+    await openTab(phone, "Account settings");
     await expect(phone).toHaveURL(/\/me\/settings$/);
     await phone.getByRole("button", { name: "Log out", exact: true }).click();
     await expect(phone).not.toHaveURL(/\/me/);

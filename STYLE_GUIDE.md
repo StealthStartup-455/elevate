@@ -366,7 +366,7 @@ Before you open a pull request for UI work:
 
 ## Climber app
 
-The member side (`/me`) is a phone app for climbers, not a front-desk tool, so it has its own look: bigger type, rounder cards, one accent and a bottom tab bar (Home, Check in, Membership, Classes). Everything above still applies to `/desk`; this section is what changes under `/me`. The live version is the "Climber app" section of `/style-guide`; the design mock-up is the "Elevate climber app" canvas.
+The member side (`/me`) is a phone app for climbers, not a front-desk tool, so it has its own look: bigger type, rounder cards, one accent and a bottom tab bar (Home, Check in, Membership, Classes, Explore, Settings). Settings uses a gear icon and opens Account settings, where customer logout lives. Everything above still applies to `/desk`; this section is what changes under `/me`. The live version is the "Climber app" section of `/style-guide`; the design mock-up is the "Elevate climber app" canvas.
 
 - **Where it lives:** tokens in [`src/components/ui/theme/climber/tokens.ts`](src/components/ui/theme/climber/tokens.ts), the MUI theme in `climber/theme.ts`, shared pieces in [`src/components/climber/`](src/components/climber/).
 - **How it applies:** wrap climber screens in `<ClimberTheme>`. It nests the climber MUI theme inside the desk's with its own CSS variable prefix (`--climb-…`), so MUI components inside read climber values and the desk never changes.

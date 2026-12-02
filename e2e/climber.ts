@@ -4,7 +4,7 @@ import { randomStudentId } from "../src/features/climbers/student-id";
 // Helpers for the climber app's tabs (#101). The QR code and "Simulate scan" are on the Check
 // in tab, so a scan opens it first, through the tab bar like a climber would.
 
-export async function openTab(page: Page, name: "Home" | "Check in" | "Membership" | "Classes") {
+export async function openTab(page: Page, name: "Home" | "Check in" | "Membership" | "Classes" | "Account settings") {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true })).toHaveAttribute(
     "aria-current",

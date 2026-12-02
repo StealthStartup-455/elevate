@@ -4,7 +4,7 @@ import Box from "@mui/material/Box";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { tabBar } from "@/components/ui/theme/climber/tokens";
-import { CalendarIcon, CardIcon, CompassIcon, HomeIcon, QrIcon } from "./icons";
+import { CalendarIcon, CardIcon, CompassIcon, HomeIcon, QrIcon, SettingsIcon } from "./icons";
 
 export const CLIMBER_TABS = [
   { href: "/me", label: "Home", Icon: HomeIcon },
@@ -12,6 +12,7 @@ export const CLIMBER_TABS = [
   { href: "/me/membership", label: "Membership", Icon: CardIcon },
   { href: "/me/classes", label: "Classes", Icon: CalendarIcon },
   { href: "/me/explore", label: "Explore", Icon: CompassIcon },
+  { href: "/me/settings", label: "Settings", Icon: SettingsIcon },
 ] as const;
 
 export type ClimberTab = (typeof CLIMBER_TABS)[number]["href"];
@@ -32,7 +33,7 @@ export default function TabBar({ current, sticky = true }: { current?: ClimberTa
   return <TabBarView active={current ?? tabFor(pathname)} sticky={sticky} />;
 }
 
-// The bar itself, like most phone apps: five tabs, an icon over a label, the current one in teal
+// The bar itself, like most phone apps: an icon over a label, the current one in teal
 // and marked aria-current. It stays at the bottom of the screen (`sticky={false}` for the style
 // guide) and clears the phone's home indicator.
 export function TabBarView({ active, sticky = true }: { active: ClimberTab | null; sticky?: boolean }) {
@@ -70,6 +71,7 @@ export function TabBarView({ active, sticky = true }: { active: ClimberTab | nul
               <Box
                 component={NextLink}
                 href={href}
+                aria-label={href === "/me/settings" ? "Account settings" : label}
                 aria-current={on ? "page" : undefined}
                 sx={{
                   flex: 1,
@@ -89,7 +91,9 @@ export function TabBarView({ active, sticky = true }: { active: ClimberTab | nul
                 }}
               >
                 <Icon size={26} strokeWidth={on ? 2.3 : 2} />
-                {label}
+                <Box component="span" sx={{ maxWidth: "100%", textAlign: "center", overflowWrap: "anywhere" }}>
+                  {label}
+                </Box>
               </Box>
             </li>
           );
