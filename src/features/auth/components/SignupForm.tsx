@@ -12,7 +12,6 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signUpCustomer, type SignupState } from "../actions";
 import DisabledReason from "@/components/ui/DisabledReason";
-import EmergencyContactFields from "@/features/climbers/components/EmergencyContactFields";
 
 export default function SignupForm() {
   const [state, formAction, pending] = useActionState<SignupState, FormData>(signUpCustomer, {});
@@ -110,7 +109,6 @@ export default function SignupForm() {
               error={Boolean(errors.password)}
               helperText={errors.password}
             />
-            <EmergencyContactFields values={values} errors={errors} />
             {state.error ? <Alert severity="error">{state.error}</Alert> : null}
             {state.success ? <Alert severity="success">{state.success}</Alert> : null}
             {pending ? <DisabledReason reason="Creating your account.">{submitButton}</DisabledReason> : submitButton}

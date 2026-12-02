@@ -1,5 +1,6 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { openTab, signUpDemoCustomer } from "./climber";
+import { signWaiverForm } from "./sign-waiver";
 
 test.use({ actionTimeout: 15_000 });
 const expect = baseExpect.configure({ timeout: 15_000 });
@@ -32,6 +33,9 @@ test("account settings sync across gyms while customer notes stay private to eac
     });
     const firstId = (await customerContext.cookies()).find((cookie) => cookie.name === "elevate_mock_user")?.value;
     expect(firstId).toBeTruthy();
+    await customer.goto("/me/waiver");
+    await signWaiverForm(customer);
+    await expect(customer.getByText(/You.re all set/)).toBeVisible();
 
     await owner.goto("/gym/signup");
     const ownerMain = owner.getByRole("main");
@@ -41,6 +45,13 @@ test("account settings sync across gyms while customer notes stay private to eac
     await ownerMain.getByLabel("Password").fill("owner-password");
     await ownerMain.getByRole("button", { name: "Create gym", exact: true }).click();
     await expect(owner).toHaveURL(/\/desk$/, { timeout: 30_000 });
+    await owner.goto("/desk/waivers/edit");
+    await owner.getByRole("textbox", { name: "Title", exact: true }).fill("Contact gym waiver");
+    await owner.getByRole("textbox", { name: "Text", exact: true }).fill("Climbing carries risks.");
+    await owner.getByRole("textbox", { name: "Rules", exact: true }).fill("I understand the risks.");
+    await owner.getByRole("checkbox", { name: "I understand every climber will have to sign again.", exact: true }).check();
+    await owner.getByRole("button", { name: "Publish v1", exact: true }).click();
+    await expect(owner).toHaveURL(/\/desk\/waivers\?published=v1$/);
 
     await customer.goto("/me/explore");
     await customer.getByRole("searchbox", { name: "Search gyms" }).fill(gymName);
@@ -51,10 +62,12 @@ test("account settings sync across gyms while customer notes stay private to eac
     expect(secondId).not.toBe(firstId);
 
     await customer.goto("/me/membership");
-    await customer.getByRole("main").getByRole("link", { name: "Account settings" }).click();
+    await expect(customer.getByRole("button", { name: "Log out", exact: true })).toHaveCount(0);
+    await customer.getByRole("main").getByRole("link", { name: "Account settings", exact: true }).click();
     await expect(customer).toHaveURL(/\/me\/settings$/);
     const settings = customer.getByRole("main");
-    await expect(settings.getByRole("textbox", { name: "Emergency contact name", exact: true })).toHaveValue("Sam Climber");
+    await expect(settings.getByRole("textbox", { name: "Emergency contact name", exact: true })).toHaveValue("Jordan Test");
+    await expect(customer.getByRole("button", { name: "Log out", exact: true })).toHaveCount(1);
     await settings.getByRole("textbox", { name: "First name", exact: true }).fill("Updated");
     await settings.getByRole("textbox", { name: "Phone number", exact: true }).fill("12");
     await settings.getByRole("button", { name: "Save account settings" }).click();
@@ -69,6 +82,9 @@ test("account settings sync across gyms while customer notes stay private to eac
     await customer.goto("/me/membership");
     expect(await customer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await openTab(customer, "Check in");
+    await customer.goto("/me/waiver");
+    await expect(customer.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Jordan Contact");
+    await expect(customer.getByRole("textbox", { name: "Phone number", exact: true })).toHaveValue("+12505550102");
 
     await customer.getByRole("button", { name: gymName, exact: true }).click();
     await customer.getByRole("menuitem", { name: "Elevate Demo Gym", exact: true }).click();
@@ -87,12 +103,34 @@ test("account settings sync across gyms while customer notes stay private to eac
     await expect(ownerMain.getByText("Notes saved.", { exact: true })).toBeVisible();
     await owner.reload();
     await expect(ownerMain.getByRole("textbox", { name: "Customer notes", exact: true })).toHaveValue(note);
+    await ownerMain.getByRole("button", { name: "Edit emergency contact", exact: true }).click();
+    await ownerMain.getByRole("textbox", { name: "Emergency contact name", exact: true }).fill("Desk Contact");
+    await ownerMain.getByRole("textbox", { name: "Emergency contact phone number", exact: true }).fill("12");
+    await ownerMain.getByRole("button", { name: "Save emergency contact", exact: true }).click();
+    await expect(ownerMain.getByText("Enter a valid phone number, including area code.")).toBeVisible();
+    await ownerMain.getByRole("textbox", { name: "Emergency contact phone number", exact: true }).fill("2505550103");
+    await ownerMain.getByRole("button", { name: "Save emergency contact", exact: true }).click();
+    await expect(ownerMain.getByText("Emergency contact saved.", { exact: true })).toBeVisible();
+    await ownerMain.getByRole("button", { name: "Edit emergency contact", exact: true }).click();
+    await ownerMain.getByRole("textbox", { name: "Emergency contact phone number", exact: true }).fill("12");
+    await ownerMain.getByRole("button", { name: "Save emergency contact", exact: true }).click();
+    await expect(ownerMain.getByText("Enter a valid phone number, including area code.")).toBeVisible();
+    await ownerMain.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(ownerMain.getByText("Desk Contact", { exact: true })).toBeVisible();
+    await owner.reload();
+    await expect(ownerMain.getByText("Desk Contact", { exact: true })).toBeVisible();
     await screenshots(owner, "staff-customer-profile");
 
     await owner.goto(`/desk?climber=${secondId}`);
     const panel = owner.getByRole("complementary");
     await expect(panel.getByRole("textbox", { name: "Customer notes", exact: true })).toHaveValue(note);
-    await expect(panel.getByText("Jordan Contact", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Desk Contact", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Edit emergency contact", exact: true }).click();
+    await panel.getByRole("textbox", { name: "Emergency contact name", exact: true }).fill("Panel Contact");
+    await owner.keyboard.press("Escape");
+    await expect(panel).toBeVisible();
+    await panel.getByRole("button", { name: "Save emergency contact", exact: true }).click();
+    await expect(panel.getByText("Panel Contact", { exact: true })).toBeVisible();
     await panel.getByRole("textbox", { name: "Customer notes", exact: true }).scrollIntoViewIfNeeded();
     await expect(panel.getByRole("textbox", { name: "Customer notes", exact: true })).toBeInViewport();
     await panel.getByRole("textbox", { name: "Customer notes", exact: true }).fill(`${note}\nChecked at the front desk.`);

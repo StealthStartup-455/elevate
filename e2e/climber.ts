@@ -35,8 +35,6 @@ export async function signUpDemoCustomer(
   await main.getByRole("textbox", { name: "Email", exact: true }).fill(`${firstName}.${lastName}@elevate.test`);
   await main.getByLabel("Date of birth").fill(dateOfBirth);
   await main.getByLabel("Password").fill("test-password");
-  await main.getByRole("textbox", { name: "Emergency contact name", exact: true }).fill("Sam Climber");
-  await main.getByRole("textbox", { name: "Emergency contact phone number", exact: true }).fill("2505550199");
   await main.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/me\/explore$/);
   await page.getByRole("button", { name: "Elevate Demo Gym" }).click();

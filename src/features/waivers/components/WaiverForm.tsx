@@ -17,6 +17,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useActionState } from "react";
 import { formatDate } from "@/features/climbers/format";
+import type { EmergencyContact } from "@/features/climbers/emergency-contact";
 import { submitWaiver, type WaiverFormState } from "../actions";
 import type { WaiverTemplateView } from "../queries";
 import SignaturePad from "./SignaturePad";
@@ -28,12 +29,13 @@ type Props = {
   expired: boolean;
   /** Still valid but running out within a week ("Friday"): signing now renews it (#198). */
   expiresWhen?: string;
+  emergencyContact?: EmergencyContact | null;
 };
 
 // The customer signs the gym's waiver: read it, tick each rule, (a parent or
 // guardian for a minor), give an emergency contact, draw their signature and
 // agree it's their signature. One form, so it posts like any other.
-export default function WaiverForm({ template, climber, expired, expiresWhen }: Props) {
+export default function WaiverForm({ template, climber, expired, expiresWhen, emergencyContact }: Props) {
   const [state, formAction, pending] = useActionState<WaiverFormState, FormData>(submitWaiver, {
     status: "idle",
   });
@@ -158,7 +160,7 @@ export default function WaiverForm({ template, climber, expired, expiresWhen }: 
             label="Name"
             required
             fullWidth
-            defaultValue={values?.emergencyContactName}
+            defaultValue={values?.emergencyContactName ?? emergencyContact?.emergencyContactName}
             error={Boolean(errors.emergencyContactName)}
             helperText={errors.emergencyContactName}
           />
@@ -168,7 +170,7 @@ export default function WaiverForm({ template, climber, expired, expiresWhen }: 
             type="tel"
             required
             fullWidth
-            defaultValue={values?.emergencyContactPhone}
+            defaultValue={values?.emergencyContactPhone ?? emergencyContact?.emergencyContactPhone}
             error={Boolean(errors.emergencyContactPhone)}
             helperText={errors.emergencyContactPhone}
             slotProps={{ htmlInput: { autoComplete: "off", inputMode: "tel" } }}

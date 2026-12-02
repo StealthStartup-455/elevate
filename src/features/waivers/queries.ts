@@ -6,6 +6,7 @@ import { summarizeWaiver, type WaiverSummary } from "@/features/climbers/status"
 import { db } from "@/lib/db";
 import { getGymById } from "@/lib/gym";
 import { canActForClimber } from "./access";
+import type { EmergencyContact } from "@/features/climbers/emergency-contact";
 import { hashWaiver } from "./hash";
 
 // Reads for the waivers feature. Other features ask here instead of reading
@@ -28,6 +29,19 @@ function paragraphsOf(body: string): string[] {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
+}
+
+export async function getWaiverEmergencyContact(climberId: string): Promise<EmergencyContact | null> {
+  await connection();
+  if (!UUID.test(climberId) || !(await canActForClimber(climberId))) return null;
+  const contact = await db.climber.findUnique({
+    where: { id: climberId },
+    select: { emergencyContactName: true, emergencyContactPhone: true },
+  });
+  return contact ? {
+    emergencyContactName: contact.emergencyContactName ?? "",
+    emergencyContactPhone: contact.emergencyContactPhone ?? "",
+  } : null;
 }
 
 /** The wording climbers must sign now, or null if the gym hasn't set one up. */

@@ -1,6 +1,5 @@
 import Typography from "@mui/material/Typography";
 import { Suspense } from "react";
-import AccountCard from "@/features/auth/components/AccountCard";
 import { getMyMembership } from "@/features/climbers/queries";
 import PlanCard from "@/features/purchase/components/PlanCard";
 import PurchaseHistory from "@/features/purchase/components/PurchaseHistory";
@@ -10,7 +9,7 @@ import WaiverCard from "@/features/waivers/components/WaiverCard";
 
 // Membership tab: the plan, the waiver,
 // buying passes, rentals and chalk (when the gym sells in the app, elevate-docs#58), purchase
-// history and logging out (#101).
+// history (#101).
 export default function MembershipPage() {
   return (
     <Suspense fallback={<Typography variant="pageTitle">Membership</Typography>}>
@@ -49,9 +48,6 @@ async function Membership() {
           }}
         />
       ) : null}
-      <Suspense fallback={null}>
-        <AccountCard />
-      </Suspense>
     </>
   );
 }

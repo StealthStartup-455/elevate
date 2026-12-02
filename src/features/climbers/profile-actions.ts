@@ -8,7 +8,8 @@ import { getStaffContext, requireStaff } from "@/features/auth/staff";
 import { db } from "@/lib/db";
 import { logEvent } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
-import { MAX_STAFF_NOTES_LENGTH, parseAccountProfile, type AccountProfileState, type CustomerNotesState } from "./profile";
+import { parseEmergencyContact } from "./emergency-contact";
+import { MAX_STAFF_NOTES_LENGTH, parseAccountProfile, type AccountProfileState, type CustomerNotesState, type EmergencyContactState } from "./profile";
 
 export async function updateAccountProfile(
   _prev: AccountProfileState,
@@ -74,6 +75,7 @@ export async function saveCustomerNotes(
       notes: typeof raw === "string" ? raw : "",
     };
   }
+
   const notes = raw.trim();
   const result = await db.climber.updateMany({
     where: { id: climberId, gymId: staff.gymId },
@@ -84,4 +86,29 @@ export async function saveCustomerNotes(
   revalidatePath(`/desk/customers/${climberId}`);
   logEvent("customer_notes_updated", { gymId: staff.gymId, climberId, staffId: staff.id });
   return { status: "success", message: "Notes saved.", notes };
+}
+
+export async function saveCustomerEmergencyContact(
+  climberId: string,
+  _prev: EmergencyContactState,
+  formData: FormData,
+): Promise<EmergencyContactState> {
+  await requireStaff();
+  const staff = await getStaffContext();
+  if (!staff) return { status: "error", message: "You need to be signed in as staff." };
+  const parsed = parseEmergencyContact(formData);
+  if (Object.keys(parsed.errors).length) {
+    logEvent("customer_contact_invalid", { gymId: staff.gymId, fields: Object.keys(parsed.errors).sort().join(",") });
+    return { status: "error", message: "Check the highlighted fields.", errors: parsed.errors, values: parsed.values };
+  }
+  const result = await db.climber.updateMany({
+    where: { id: climberId, gymId: staff.gymId },
+    data: parsed.value,
+  });
+  if (!result.count) return { status: "error", message: "Customer not found.", values: parsed.values };
+  revalidatePath("/me", "layout");
+  revalidatePath("/desk");
+  revalidatePath(`/desk/customers/${climberId}`);
+  logEvent("customer_contact_updated", { gymId: staff.gymId, climberId, staffId: staff.id });
+  return { status: "success", message: "Emergency contact saved.", values: parsed.value };
 }

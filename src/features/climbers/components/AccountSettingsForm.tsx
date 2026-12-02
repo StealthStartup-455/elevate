@@ -17,7 +17,7 @@ export default function AccountSettingsForm({ profile }: { profile: AccountProfi
   const values = state.values ?? profile;
   const button = (
     <Button type="submit" variant="contained" disabled={pending}>
-      {pending ? "Saving..." : "Save account settings"}
+      {pending ? "Saving…" : "Save account settings"}
     </Button>
   );
   return (

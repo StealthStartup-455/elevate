@@ -1,4 +1,4 @@
-import { parseEmergencyContact, type EmergencyContact } from "./emergency-contact";
+import { parseEmergencyContact, type EmergencyContact, type EmergencyContactErrors } from "./emergency-contact";
 import { toStoredPhone } from "./phone";
 import type { ClimberInput } from "./types";
 import { validatePersonalDetails } from "./validate";
@@ -17,6 +17,12 @@ export type CustomerNotesState = {
   status: "idle" | "error" | "success";
   message?: string;
   notes?: string;
+};
+export type EmergencyContactState = {
+  status: "idle" | "error" | "success";
+  message?: string;
+  errors?: EmergencyContactErrors;
+  values?: EmergencyContact;
 };
 
 export const MAX_STAFF_NOTES_LENGTH = 5000;

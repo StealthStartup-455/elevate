@@ -123,8 +123,6 @@ export async function signUpCustomer(
         phone: signup.profile.phone,
         email: signup.profile.email,
         dateOfBirth: signup.profile.dateOfBirth,
-        emergencyContactName: signup.profile.emergencyContactName,
-        emergencyContactPhone: signup.profile.emergencyContactPhone,
       },
     },
   });
@@ -158,8 +156,6 @@ async function demoCustomerSignup(signup: CustomerSignup): Promise<SignupState> 
       email: signup.email,
       dateOfBirth: new Date(`${signup.profile.dateOfBirth}T00:00:00Z`),
       onboardingComplete: false,
-      emergencyContactName: signup.profile.emergencyContactName,
-      emergencyContactPhone: signup.profile.emergencyContactPhone,
     },
     select: { id: true },
   }).catch((error: unknown) => {

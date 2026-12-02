@@ -65,7 +65,6 @@ describe("customer signup after student-ID integration", () => {
     for (const [key, value] of Object.entries({
       firstName: "Alex", lastName: "Climber", studentId: "v00123456",
       phone: "2505550100", dateOfBirth: "1990-01-01",
-      emergencyContactName: "Sam Climber", emergencyContactPhone: "2505550199",
     })) data.set(key, value);
     return data;
   }
@@ -75,7 +74,7 @@ describe("customer signup after student-ID integration", () => {
     expect(await signUpCustomer({}, signupForm())).toHaveProperty("success");
     expect(fake.signUp).toHaveBeenCalledWith(expect.objectContaining({
       options: { data: expect.objectContaining({
-        studentId: "V00123456", emergencyContactName: "Sam Climber", emergencyContactPhone: "+12505550199",
+        studentId: "V00123456",
       }) },
     }));
   });

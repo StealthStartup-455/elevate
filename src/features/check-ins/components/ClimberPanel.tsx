@@ -49,7 +49,7 @@ export function useClimberPanel(): Panel | null {
   return useContext(PanelContext);
 }
 
-// The Details editor or unsaved notes are open in the panel (docked or over the page),
+// A profile editor or unsaved notes are open in the panel (docked or over the page),
 // so Esc or a click outside would throw away what staff typed. Read from the
 // page when the key is pressed: a flag passed up through state lags a quick
 // Cancel then Esc by a render or two.

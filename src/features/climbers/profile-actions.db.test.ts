@@ -2,7 +2,7 @@ import "dotenv/config";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CurrentUser } from "@/features/auth/queries";
 import { db } from "@/lib/db";
-import { updateAccountProfile, saveCustomerNotes } from "./profile-actions";
+import { updateAccountProfile, saveCustomerEmergencyContact, saveCustomerNotes } from "./profile-actions";
 import { getAccountProfile, getStaffCustomerDetails } from "./profile-queries";
 import { getClimber } from "./queries";
 
@@ -165,6 +165,7 @@ describe("gym-private customer notes", () => {
     expect(await getStaffCustomerDetails(one.id)).toMatchObject({
       emergencyContactName: "Original Contact", staffNotes: "Front desk note.\nSecond line.",
     });
+
     expect((await db.climber.findUniqueOrThrow({ where: { id: two.id } })).staffNotes).toBe("Second gym only.");
     auth.staff = null;
     const customer = await getClimber(one.id);
@@ -186,5 +187,31 @@ describe("gym-private customer notes", () => {
     expect(await saveCustomerNotes(one.id, idle, form({ staffNotes: "x".repeat(5001) }))).toMatchObject({ status: "error" });
     expect((await db.climber.findUniqueOrThrow({ where: { id: one.id } })).staffNotes).toBe("First gym only.");
     expect((await db.climber.findUniqueOrThrow({ where: { id: two.id } })).staffNotes).toBe("Second gym only.");
+  });
+});
+
+describe("staff emergency contact editing", () => {
+  it("adds a desk-created customer's contact and refuses invalid or cross-gym changes", async () => {
+    const { one, two } = await account();
+    const deskCreated = await db.climber.create({
+      data: { gymId, firstName: "Desk", lastName: "Customer", dateOfBirth: new Date("1990-01-01") },
+    });
+    const contact = form({ emergencyContactName: " Desk Contact ", emergencyContactPhone: "250-555-0188", staffNotes: "Injected" });
+    await expect(saveCustomerEmergencyContact(deskCreated.id, idle, contact)).rejects.toThrow("redirect /login");
+    auth.staff = { id: "staff", gymId, role: "DESK" };
+    expect(await saveCustomerEmergencyContact(two.id, idle, contact)).toMatchObject({ status: "error" });
+    expect(await saveCustomerEmergencyContact(one.id, idle, form({
+      emergencyContactName: "", emergencyContactPhone: "12",
+    }))).toMatchObject({ status: "error", errors: { emergencyContactName: expect.any(String), emergencyContactPhone: expect.any(String) } });
+    expect(await saveCustomerEmergencyContact(deskCreated.id, idle, contact)).toMatchObject({ status: "success" });
+    expect(await db.climber.findUniqueOrThrow({ where: { id: deskCreated.id } })).toMatchObject({
+      emergencyContactName: "Desk Contact", emergencyContactPhone: "+12505550188", staffNotes: "",
+    });
+    const waiver = await db.waiver.create({
+      data: { gymId, climberId: one.id, version: "v1", signedByName: "Alex Climber", emergencyContactName: "Signed Contact" },
+    });
+    expect(await saveCustomerEmergencyContact(one.id, idle, contact)).toMatchObject({ status: "success" });
+    expect(await db.climber.findUniqueOrThrow({ where: { id: two.id } })).toMatchObject(original);
+    expect(await db.waiver.findUniqueOrThrow({ where: { id: waiver.id } })).toEqual(waiver);
   });
 });
