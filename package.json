@@ -45,6 +45,7 @@
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "sharp": "^0.35.6",
     "signature_pad": "^5.1.4"
   },
   "devDependencies": {
