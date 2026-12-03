@@ -19,6 +19,7 @@ import {
   climberText,
   type ClimberTextStyle,
 } from "@/components/ui/theme/climber/tokens";
+import { formatClock } from "@/features/events/time";
 import { SegmentedDemo } from "./demos";
 
 // The climber app's look (/me), rendered inside ClimberTheme so every example uses the real
@@ -203,7 +204,7 @@ export default function ClimberShowcase() {
               <BusyBars
                 label="Usually busiest around 6 PM"
                 max={52}
-                bars={TODAY.map((v, i) => ({ value: v, level: level(v), now: i === 14 }))}
+                bars={TODAY.map((v, i) => ({ value: v, level: level(v), now: i === 14, hour: formatClock((6 + i) * 60) }))}
               />
             </ClimberCard>
 

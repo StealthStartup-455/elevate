@@ -80,7 +80,7 @@ export default function WeekHours({ rows, axis, max, sampleWeek }: Props) {
             {row.bars ? (
               <Collapse in={open}>
                 <Box sx={{ pt: 2 }}>
-                  <BusyBars bars={row.bars} max={max} height={32} label={barsLabel(row, axis)} />
+                  <BusyBars bars={row.bars} max={max} height={32} label={barsLabel(row, axis)} ends />
                 </Box>
               </Collapse>
             ) : null}
