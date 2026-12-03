@@ -61,6 +61,10 @@ test("a climber sees the gym's week, events and wall resets on their phone", asy
   await expect(main.getByRole("button", { name: "Hide busy times" })).toHaveAttribute("aria-expanded", "true");
   const todayBars = main.getByRole("img", { name: /^Usually on Today/ });
   await expect(todayBars).toBeVisible();
+  // Wait until every day's strip has finished opening (MUI marks it MuiCollapse-entered).
+  // While they grow, the bar slides out from under the pointer before its tooltip opens.
+  await expect(hours.locator(".MuiCollapse-root")).not.toHaveCount(0);
+  await expect(hours.locator(".MuiCollapse-root:not(.MuiCollapse-entered)")).toHaveCount(0);
 
   // Pointing at a bar says which hour it is (#243). Closed hours draw no bar and have no
   // tooltip; MUI puts an open hour's text in `title` until its tooltip opens.

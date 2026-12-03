@@ -2,7 +2,7 @@
 
 - **Developer:** Scott-Squires
 - **AI tool / model:** Claude Code (claude-opus-5-5)
-- **Issue / PR:** StealthStartup-455/elevate#243 / no PR yet (the developer reviews first)
+- **Issue / PR:** StealthStartup-455/elevate#243 / StealthStartup-455/elevate#287
 - **Branch:** `feature/243-busyness-time-labels`
 - **What the agent did:**
   - `BusyBar` gains an optional `hour` ("6 PM"). `BusyBars` wraps each open hour's column in an MUI `Tooltip` showing it; closed hours (no bar) get none.
@@ -23,6 +23,8 @@
   - Both end labels sit in one grid row (`gridRow: 1`): the first spans from its bar to the end, left-aligned; the last spans from the start to its bar, right-aligned. Without the explicit row, auto-placement puts the second on a new line because the areas overlap.
 - **Gotchas:**
   - The e2e step finds a bar by `[title]`: with `describeChild`, MUI puts the tooltip text in `title` until it opens. Closed hours have no `title`, which is why the test doesn't just take the first or last column.
+  - Don't hover a busy-times bar in e2e until the strips have finished opening. The first CI run (PR #287) hovered about 75 ms after "Show busy times", mid-animation: the bar slid about 40 px from under the pointer, MUI saw mouseover then mouseleave, and the tooltip never opened (both attempts). The test now waits for every day's `Collapse` in the list to have `MuiCollapse-entered`; MUI 9.5 has no class for "still opening", only `entered` and `hidden`.
+  - The first CI `check` run also failed `npm audit --audit-level=critical` on `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m), from the branch's older lockfile. Merging `origin/dev` brought 7.1.2.
   - The running `next dev` kept serving the previous `BusyBars` for server rendering after the edit (touching the file didn't help), which shows as a hydration mismatch on `/style-guide`. Restart `next dev` after pulling this branch.
   - #243 was still closed on GitHub when this was written, although the developer's comment there moves it back to in progress.
 - **Open follow-ups:** None.
@@ -31,4 +33,5 @@
   - `npm run build` (tooltips only, before the end labels) compiled and listed every route, then exited 1 on a Next.js security advisory check about the installed Next version, unrelated to this change.
   - `/style-guide` in the browser, light and dark: hovering above a short bar shows "9 AM", the current-hour bar "8 PM"; a simulated tap opens "6 PM" and it closes about 1.5 s after release.
   - End labels checked with a temporary strip on `/style-guide` (removed): "7 AM" starts at the first open bar's left edge and "8 PM" ends at the last open bar's right edge; a 3-hour day shows only "11 AM". Readable in light and dark.
-  - The new e2e steps were not run locally (they need a server with `DEMO_MODE=true`); CI runs them.
+  - The new e2e steps were not run locally (they need a server with `DEMO_MODE=true` and a seeded local database); CI runs them.
+  - After merging `origin/dev` (671cc23): `npm ci`; `npm run lint` clean; `npx tsc --noEmit` clean; `npm test` 515 passed, 2 todo; `npm audit --audit-level=critical` exits 0; `npm run build` passes (its first run stops once on Next.js's advisory notice for the installed version, and the rerun completes).
