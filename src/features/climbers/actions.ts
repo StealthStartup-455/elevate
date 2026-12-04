@@ -347,3 +347,37 @@ export async function findClimbersToCheckIn(query: string): Promise<CheckInCandi
     };
   });
 }
+
+// Removes a climber for good, with everything on their file (#288). Any desk
+// staff, after the page's "are you sure". Their sales go too, so past sales
+// totals change. Their login (if any) stays, and so do the check-in metric
+// rows, which hold ids only. A new table that points at Climber belongs here.
+export async function removeClimber(climberId: string): Promise<{ ok: false; message: string }> {
+  await requireStaff();
+  const staff = await getStaffContext();
+  if (!staff) return { ok: false, message: "You need to be signed in as staff." };
+  const gone = { ok: false, message: "Climber not found." } as const;
+  if (!UUID.test(climberId)) return gone;
+  const { gymId } = staff;
+  const removed = await db.$transaction(async (tx) => {
+    if (!(await tx.climber.findFirst({ where: { id: climberId, gymId }, select: { id: true } }))) return false;
+    const theirs = { where: { gymId, climberId } };
+    // Children first: they reference the climber with ON DELETE RESTRICT.
+    await tx.classBooking.deleteMany(theirs);
+    await tx.climberLabel.deleteMany(theirs);
+    await tx.qrScan.deleteMany(theirs);
+    await tx.checkIn.deleteMany(theirs);
+    await tx.waiver.deleteMany(theirs);
+    // Passes before sale lines: a pass points at the line that paid for it.
+    await tx.pass.deleteMany(theirs);
+    await tx.saleLine.deleteMany({ where: { gymId, sale: { climberId } } });
+    await tx.sale.deleteMany(theirs);
+    await tx.climber.delete({ where: { id: climberId } });
+    return true;
+  });
+  if (!removed) return gone;
+  logEvent("climber_removed", { gymId, climberId });
+  revalidatePath("/desk", "layout");
+  revalidatePath("/me", "layout");
+  redirect("/desk/customers");
+}

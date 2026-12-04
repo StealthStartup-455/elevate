@@ -12,6 +12,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { useState, useTransition } from "react";
+import { checkInClimber } from "@/features/climbers/actions";
 import { recordSale, type SaleResult } from "../actions";
 import { formatMoney, formatRate } from "../cart";
 import { addBill, cashRounding, cashTendered, QUICK_BILLS_CENTS, roundCash } from "../cash";
@@ -54,7 +55,7 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 // The checkout popup: the full sum with GST and PST, how they paid, and Tender, which
 // saves the sale once the card machine (or the till) has the money. Cash is rounded
 // to 5 cents (no pennies), and staff type the cash handed over to see the change
-// (#250). Then a summary of what was added, with Back to POS.
+// (#250). Then a summary of what was added, with Check in (#289) and Back to POS.
 export default function CheckoutDialog({
   open,
   climber,
@@ -83,7 +84,10 @@ export default function CheckoutDialog({
   const [key, setKey] = useState(newKey);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Extract<SaleResult, { ok: true }> | null>(null);
+  const [checkIn, setCheckIn] = useState<{ ok: boolean; message?: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [checkingIn, startCheckIn] = useTransition();
+  const busy = pending || checkingIn;
 
   function reset() {
     setTender("CARD");
@@ -92,10 +96,11 @@ export default function CheckoutDialog({
     setKey(newKey());
     setError(null);
     setDone(null);
+    setCheckIn(null);
   }
 
   function close() {
-    if (pending) return;
+    if (busy) return;
     const finished = done !== null;
     onClose();
     // After the closing animation, so nothing flashes. Cancel keeps the key:
@@ -121,6 +126,20 @@ export default function CheckoutDialog({
       } catch {
         // Same key on the retry, so a sale that did save isn't saved twice.
         setError("Couldn't reach the server. Check the connection and press Tender again.");
+      }
+    });
+  }
+
+  function checkInNow() {
+    setCheckIn(null);
+    startCheckIn(async () => {
+      try {
+        const result = await checkInClimber(climber.id);
+        setCheckIn(result);
+        // A punch card may have lost a punch: reload what the POS shows.
+        if (result.ok) onSaved();
+      } catch {
+        setCheckIn({ ok: false, message: "Couldn't reach the server. Check the connection and try again." });
       }
     });
   }
@@ -166,11 +185,21 @@ export default function CheckoutDialog({
                 ))}
               </ul>
             </div>
+            {checkIn ? (
+              <Alert severity={checkIn.ok ? "success" : "warning"}>
+                {checkIn.ok ? `${climber.name} is checked in.` : `Not checked in. ${checkIn.message}`}
+              </Alert>
+            ) : null}
           </DialogContent>
           <DialogActions>
-            <Button variant="contained" disabled={pending} onClick={close}>
+            <Button variant={checkIn?.ok ? "contained" : "outlined"} disabled={busy} onClick={close}>
               Back to POS
             </Button>
+            {checkIn?.ok ? null : (
+              <Button variant="contained" disabled={busy} onClick={checkInNow}>
+                {checkingIn ? "Checking in…" : "Check in"}
+              </Button>
+            )}
           </DialogActions>
         </>
       ) : (
