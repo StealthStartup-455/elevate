@@ -58,8 +58,10 @@ test("staff sell a day pass and rentals, tender cash, then void the sale", async
   await expect(done).toContainText("$39.70 paid by cash for Nevin Gill");
   await expect(done).toContainText("Give back $10.30 in change");
   await expect(done).toContainText("Day pass: today");
-  // Check-in isn't offered after a sale (#215).
-  await expect(done.getByRole("button", { name: "Check in now" })).toHaveCount(0);
+  // They can be checked in from here (#289).
+  await done.getByRole("button", { name: "Check in", exact: true }).click();
+  // Either way the dialog says what happened: seeded climbers may already be in.
+  await expect(done).toContainText(/is checked in\.|Not checked in\./);
   await done.getByRole("button", { name: "Back to POS" }).click();
 
   const sales = page.getByRole("table", { name: "Today's sales" });

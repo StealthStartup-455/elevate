@@ -12,6 +12,7 @@ import CustomersBackLink from "@/features/climbers/components/CustomersBackLink"
 import ClimberDetails from "@/features/climbers/components/ClimberDetails";
 import DeskWaiverPanel from "@/features/climbers/components/DeskWaiverPanel";
 import LinkButton from "@/features/climbers/components/LinkButton";
+import RemoveClimber from "@/features/climbers/components/RemoveClimber";
 import RevokeMembership from "@/features/climbers/components/RevokeMembership";
 import WaiverStep from "@/features/climbers/components/WaiverStep";
 import { membershipDateLine, revokedLine } from "@/features/climbers/format";
@@ -154,6 +155,14 @@ async function ClimberCard({
               />
             ) : null}
           </ClimberDetails>
+        </Box>
+
+        <Box sx={{ mt: 6 }}>
+          <RemoveClimber
+            key={`remove-${climber.id}`}
+            climberId={climber.id}
+            climberName={`${climber.firstName} ${climber.lastName}`}
+          />
         </Box>
       </CardContent>
     </Card>
