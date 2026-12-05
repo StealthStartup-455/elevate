@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/features/auth/queries";
+import { getCurrentUser, getSessionClimberId } from "@/features/auth/queries";
 import { getStaffContext } from "@/features/auth/staff";
 import { db } from "@/lib/db";
 import { forgetGym, getGymById } from "@/lib/gym";
@@ -72,7 +72,7 @@ export async function submitWaiver(
 
   const climber = await db.climber.findUnique({
     where: { id: climberId },
-    select: { gymId: true, firstName: true, lastName: true, dateOfBirth: true },
+    select: { gymId: true, authUserId: true, firstName: true, lastName: true, dateOfBirth: true },
   });
   if (!climber) return { status: "error", message: "Climber not found." };
   const gym = await getGymById(climber.gymId);
@@ -120,19 +120,35 @@ export async function submitWaiver(
   }
 
   const list = await headers();
-  const waiver = await db.waiver.create({
-    data: {
-      gymId: gym.id,
-      climberId,
-      version: template.version,
-      templateId: template.id,
-      bodyHash,
-      ...parsed.value,
-      signedByAuthUserId: (await getCurrentUser())?.authUserId ?? null,
-      ipAddress: clientIp(list),
-      userAgent: list.get("user-agent")?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
-    },
-    select: { id: true },
+  const user = await getCurrentUser();
+  const customerSigning = user
+    ? climber.authUserId === user.authUserId
+    : climberId === (await getSessionClimberId());
+  const waiver = await db.$transaction(async (tx) => {
+    const signed = await tx.waiver.create({
+      data: {
+        gymId: gym.id,
+        climberId,
+        version: template.version,
+        templateId: template.id,
+        bodyHash,
+        ...parsed.value,
+        signedByAuthUserId: user?.authUserId ?? null,
+        ipAddress: clientIp(list),
+        userAgent: list.get("user-agent")?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+      },
+      select: { id: true },
+    });
+    await tx.climber.updateMany({
+      where: customerSigning && climber.authUserId
+        ? { authUserId: climber.authUserId }
+        : { id: climberId, gymId: gym.id },
+      data: {
+        emergencyContactName: parsed.value.emergencyContactName,
+        emergencyContactPhone: parsed.value.emergencyContactPhone,
+      },
+    });
+    return signed;
   });
 
   logEvent("waiver_signed", {

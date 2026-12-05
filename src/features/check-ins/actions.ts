@@ -8,6 +8,8 @@ import { ACTIVE_WINDOW_MINUTES } from "@/features/analytics/config";
 import { saveCheckIn } from "@/features/climbers/check-in";
 import { getClimber, getClimberStatuses, getSavedCheckIns } from "@/features/climbers/queries";
 import type { Climber } from "@/features/climbers/types";
+import { getStaffCustomerDetails } from "@/features/climbers/profile-queries";
+import type { StaffCustomerDetails } from "@/features/climbers/profile";
 import { getClimberLabels, getLabelsForClimbers } from "@/features/labels/queries";
 import type { LabelView } from "@/features/labels/types";
 import { isPosEnabled } from "@/features/pos/queries";
@@ -254,6 +256,7 @@ export type DeskClimberPanel = {
   revoked: MembershipRevoke | null;
   /** Staff labels (#157), A to Z. Here and not on Climber, which /me reads too. */
   labels: LabelView[];
+  customerDetails: StaffCustomerDetails | null;
 };
 
 // The climber panel on the Check-in page (#169). Reads only what the desk
@@ -268,12 +271,13 @@ export async function getDeskClimberPanel(climberId: string): Promise<DeskClimbe
   const [climber, gym] = await Promise.all([getClimber(climberId), getGymById(staff.gymId)]);
   if (!climber || !gym) return null;
   const now = new Date();
-  const [waiver, today, posEnabled, revoked, labels] = await Promise.all([
+  const [waiver, today, posEnabled, revoked, labels, customerDetails] = await Promise.all([
     getStaffWaiverPanel(climber.id),
     getSavedCheckIns(startOfGymDay(now, gym.timeZone)),
     isPosEnabled(),
     getMembershipRevoke(gym, climber),
     getClimberLabels(climber.id),
+    getStaffCustomerDetails(climber.id),
   ]);
   // Newest first, so this is their latest check-in today.
   const latest = today.find((c) => c.climberId === climber.id);
@@ -289,5 +293,6 @@ export async function getDeskClimberPanel(climberId: string): Promise<DeskClimbe
     revoked,
     // Null only for a climber outside the gym, and getClimber already ruled that out.
     labels: labels ?? [],
+    customerDetails,
   };
 }

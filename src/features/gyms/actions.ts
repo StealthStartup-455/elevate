@@ -149,6 +149,8 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
         email: true,
         dateOfBirth: true,
         authUserId: true,
+        emergencyContactName: true,
+        emergencyContactPhone: true,
       },
     });
     if (!source) redirect("/me/explore");
@@ -185,6 +187,8 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
               phone: source.phone,
               email: source.email,
               dateOfBirth: source.dateOfBirth,
+              emergencyContactName: source.emergencyContactName,
+              emergencyContactPhone: source.emergencyContactPhone,
             },
             select: { id: true },
           });
@@ -218,6 +222,8 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
         phone: toStoredPhone(profile.phone),
         email: profile.email || null,
         dateOfBirth: new Date(`${profile.dateOfBirth}T00:00:00Z`),
+        emergencyContactName: profile.emergencyContactName || null,
+        emergencyContactPhone: profile.emergencyContactPhone || null,
       },
       select: { id: true },
     });

@@ -12,12 +12,23 @@ import {
   climberRadius,
   climberSpace,
   climberText,
+  tabBar,
   type ClimberColors,
   type ClimberTextStyle,
 } from "./tokens";
 
 const ease = (...props: string[]) =>
   props.map((p) => `${p} ${motion.duration}ms ${motion.easing}`).join(", ");
+
+export const climberTabBarStyles = {
+  list: {
+    gridAutoFlow: "column",
+    gridAutoColumns: "auto",
+    "& > li": { minWidth: climberControl.min },
+  },
+  tab: { fontSize: px(tabBar.labelSize) },
+  label: { whiteSpace: "nowrap", textAlign: "center" },
+} as const;
 
 function role(c: RoleColor) {
   return {

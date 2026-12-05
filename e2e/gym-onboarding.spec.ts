@@ -20,13 +20,15 @@ test("signup identifies invalid fields and keeps non-secret profile values", asy
   await page.goto("/signup");
   await page.getByLabel("First name").fill("Alex");
   await page.getByLabel("Last name").fill("Climber");
-  await page.getByLabel("Phone number").fill("12");
+  await page.getByRole("textbox", { name: "Phone number", exact: true }).fill("12");
   await page.getByLabel("Email").fill("invalid");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Enter a valid phone number, including area code.")).toBeVisible();
   await expect(page.getByText("Enter a valid email address.")).toBeVisible();
   await expect(page.getByText("Enter a date of birth.")).toBeVisible();
   await expect(page.getByText("Enter a password.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Emergency contact name", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Emergency contact phone number", exact: true })).toHaveCount(0);
   await expect(page.getByLabel("First name")).toHaveValue("Alex");
 });
 

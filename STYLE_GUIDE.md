@@ -366,7 +366,7 @@ Before you open a pull request for UI work:
 
 ## Climber app
 
-The member side (`/me`) is a phone app for climbers, not a front-desk tool, so it has its own look: bigger type, rounder cards, one accent and a bottom tab bar (Home, Check in, Membership, Classes). Everything above still applies to `/desk`; this section is what changes under `/me`. The live version is the "Climber app" section of `/style-guide`; the design mock-up is the "Elevate climber app" canvas.
+The member side (`/me`) is a phone app for climbers, not a front-desk tool, so it has its own look: bigger type, rounder cards, one accent and a bottom tab bar (Home, Check in, Membership, Classes, Explore, Settings). Settings uses a gear icon and opens Account settings, where customer logout lives. Everything above still applies to `/desk`; this section is what changes under `/me`. The live version is the "Climber app" section of `/style-guide`; the design mock-up is the "Elevate climber app" canvas.
 
 - **Where it lives:** tokens in [`src/components/ui/theme/climber/tokens.ts`](src/components/ui/theme/climber/tokens.ts), the MUI theme in `climber/theme.ts`, shared pieces in [`src/components/climber/`](src/components/climber/).
 - **How it applies:** wrap climber screens in `<ClimberTheme>`. It nests the climber MUI theme inside the desk's with its own CSS variable prefix (`--climb-…`), so MUI components inside read climber values and the desk never changes.
@@ -383,7 +383,7 @@ The member side (`/me`) is a phone app for climbers, not a front-desk tool, so i
 | Cards | 1px border, 6px corners | No border, white on grey, 20px corners, 20px padding |
 | Buttons | 28px, 4px corners, tinted secondary | 48px (44px small, 56px large), 14px corners; secondary is white with a border |
 | Accent | Teal actions, slate-blue navigation | Teal only: actions, the current tab, links, meters |
-| Navigation | Top nav, sidebar | Bottom `TabBar`, every tap target at least 44px |
+| Navigation | Top nav, sidebar | Bottom `TabBar`, 22px icons and 11px single-line labels; every tap target at least 44px |
 
 ### Color
 
@@ -420,7 +420,7 @@ Status keeps the desk's rule: green, amber and red describe state only and alway
 2. One teal (`contained`) button per card. Quiet actions are `outlined`.
 3. One `Announcement` per screen, and only when there's something to announce.
 4. Lead with the answer: "Open now", "Moderate", "You're in". Details are `secondary`.
-5. Nothing smaller than 13px, and only `label` that small.
+5. Nothing smaller than 13px, and only `label` that small, except the bottom tab bar's 11px labels so all six tabs fit on phones. Tab columns accommodate the full words without wrapping or truncation; other text sizes are unchanged.
 
 ## Changing the system
 

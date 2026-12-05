@@ -73,7 +73,9 @@ describe("customer signup after student-ID integration", () => {
     fake.signUp.mockResolvedValue({ data: { user: { id: "new-user" }, session: null }, error: null });
     expect(await signUpCustomer({}, signupForm())).toHaveProperty("success");
     expect(fake.signUp).toHaveBeenCalledWith(expect.objectContaining({
-      options: { data: expect.objectContaining({ studentId: "V00123456" }) },
+      options: { data: expect.objectContaining({
+        studentId: "V00123456",
+      }) },
     }));
   });
 

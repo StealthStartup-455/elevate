@@ -10,7 +10,7 @@ import { getSessionClimberId } from "@/features/auth/queries";
 import { getClimber } from "@/features/climbers/queries";
 import { formatDate } from "@/features/climbers/format";
 import WaiverForm from "@/features/waivers/components/WaiverForm";
-import { getCurrentWaiverTemplate, getWaiverStatus } from "@/features/waivers/queries";
+import { getCurrentWaiverTemplate, getWaiverEmergencyContact, getWaiverStatus } from "@/features/waivers/queries";
 import { ADULT_AGE, ageOn } from "@/features/waivers/validate";
 
 // Where to go after signing. Only paths inside the app, so a link can't send
@@ -39,10 +39,11 @@ async function WaiverDetails({ searchParams }: Pick<PageProps<"/me/waiver">, "se
   const next = safeNext((await searchParams).next);
   const climberId = await getSessionClimberId();
   if (!climberId) redirect("/");
-  const [climber, template, status] = await Promise.all([
+  const [climber, template, status, emergencyContact] = await Promise.all([
     getClimber(climberId),
     getCurrentWaiverTemplate(climberId),
     getWaiverStatus(climberId),
+    getWaiverEmergencyContact(climberId),
   ]);
   if (!climber) redirect("/");
 
@@ -87,6 +88,7 @@ async function WaiverDetails({ searchParams }: Pick<PageProps<"/me/waiver">, "se
       }}
       expired={status.status === "expired"}
       expiresWhen={status.expiresWhen}
+      emergencyContact={emergencyContact}
     />
   );
 }

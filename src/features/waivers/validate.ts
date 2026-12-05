@@ -1,6 +1,6 @@
 // Checks the waiver form. Plain functions, like features/climbers/validate.ts,
 // so the rules can be unit tested without a database or a browser.
-import { toStoredPhone } from "@/features/climbers/phone";
+import { parseEmergencyContact } from "@/features/climbers/emergency-contact";
 
 // Under this age a parent or guardian signs. 19 is the age of majority in
 // British Columbia, where the pilot gyms are.
@@ -82,16 +82,8 @@ export function parseWaiverSignature(
     else errors.signerRelation = "Choose parent or guardian.";
   }
 
-  const emergencyContactName = text(formData, "emergencyContactName");
-  if (!emergencyContactName) errors.emergencyContactName = "Enter an emergency contact's name.";
-  else if (emergencyContactName.length > MAX_NAME_LENGTH)
-    errors.emergencyContactName = `Use ${MAX_NAME_LENGTH} characters or fewer.`;
-
-  const phone = text(formData, "emergencyContactPhone");
-  const digits = phone.replace(/\D/g, "");
-  if (!phone) errors.emergencyContactPhone = "Enter an emergency contact's phone number.";
-  else if (digits.length < 10 || digits.length > 15)
-    errors.emergencyContactPhone = "Enter a valid phone number, including area code.";
+  const contact = parseEmergencyContact(formData);
+  Object.assign(errors, contact.errors);
 
   // The signature pad puts the drawing in this hidden field as a PNG.
   const signatureImage = text(formData, "signatureImage");
@@ -113,8 +105,7 @@ export function parseWaiverSignature(
           signedByName,
           signerRelation,
           signatureImage,
-          emergencyContactName,
-          emergencyContactPhone: toStoredPhone(phone),
+          ...contact.value,
         },
       };
 }

@@ -46,6 +46,13 @@ describe("customer sign-up validation", () => {
     expect(parseCustomerSignup(form({ ...valid, password: "x" }))).toMatchObject({ ok: true });
   });
 
+  it("does not collect emergency contacts at signup, even if submitted", () => {
+    const result = parseCustomerSignup(form({ ...valid, emergencyContactName: "Ignored", emergencyContactPhone: "12" }));
+    expect(result).toMatchObject({ ok: true });
+    expect(result).not.toHaveProperty("value.profile.emergencyContactName");
+    expect(result).not.toHaveProperty("value.profile.emergencyContactPhone");
+  });
+
   it("reports phone, date, email, and password errors separately without echoing the password", () => {
     const result = parseCustomerSignup(form({
       ...valid, phone: "12", dateOfBirth: "2026-02-31", email: "invalid", password: "",
