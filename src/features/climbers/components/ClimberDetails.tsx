@@ -41,7 +41,7 @@ export default function ClimberDetails({ climberId, details, startEditing = fals
 
   if (editing) {
     return (
-      <Stack spacing={4}>
+      <Stack spacing={4} data-climber-profile-editing="true">
         <ClimberForm action={save} defaults={details} submitLabel="Save changes" />
         <Button variant="outlined" size="large" onClick={() => setEditing(false)}>
           Cancel

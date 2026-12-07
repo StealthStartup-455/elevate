@@ -10,7 +10,7 @@ import { requireStaff } from "@/features/auth/staff";
 import { formatDate } from "@/features/climbers/format";
 import { getClimber } from "@/features/climbers/queries";
 import WaiverForm from "@/features/waivers/components/WaiverForm";
-import { getCurrentWaiverTemplate, getWaiverStatus } from "@/features/waivers/queries";
+import { getCurrentWaiverTemplate, getWaiverEmergencyContact, getWaiverStatus } from "@/features/waivers/queries";
 import { ADULT_AGE, ageOn } from "@/features/waivers/validate";
 
 // Staff sign the waiver with a climber at the desk. It's the same form the
@@ -38,9 +38,10 @@ async function SignWaiver({
   await requireStaff();
   const climber = await getClimber(climberId);
   if (!climber) notFound();
-  const [template, status] = await Promise.all([
+  const [template, status, emergencyContact] = await Promise.all([
     getCurrentWaiverTemplate(climber.id),
     getWaiverStatus(climber.id),
+    getWaiverEmergencyContact(climber.id),
   ]);
   const back = `/desk/customers/${climber.id}`;
 
@@ -87,6 +88,7 @@ async function SignWaiver({
         }}
         expired={status.status === "expired"}
         expiresWhen={status.expiresWhen}
+        emergencyContact={emergencyContact}
       />
     </>
   );

@@ -177,6 +177,10 @@ function demoClimbers(): SeedClimber[] {
 const WAIVER_VERSION = "v1";
 
 const DAY = 24 * 60 * 60 * 1000;
+const DEMO_EMERGENCY_CONTACT = {
+  emergencyContactName: "Demo Emergency Contact",
+  emergencyContactPhone: "+12505550199",
+};
 
 function daysFromNow(days: number): Date {
   return new Date(Date.now() + days * DAY);
@@ -192,6 +196,7 @@ function waiversFor(c: SeedClimber, gymId: string, n: number) {
       version: WAIVER_VERSION,
       signedAt: daysFromNow(-ago),
       signedByName: `${c.firstName} ${c.lastName}`,
+      ...DEMO_EMERGENCY_CONTACT,
     },
   ];
 }
@@ -360,6 +365,7 @@ async function main() {
             email: c.email,
             dateOfBirth: new Date(`${c.dateOfBirth}T00:00:00Z`),
             externalId: c.externalId ?? null,
+            ...DEMO_EMERGENCY_CONTACT,
           },
           select: { id: true },
         });

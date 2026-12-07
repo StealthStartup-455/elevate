@@ -35,7 +35,7 @@ test("staff view a climber, then edit and save from the page", async ({ page }) 
   await expect(page.getByText("May 5, 1990")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "First name" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByRole("textbox", { name: "First name" }).fill("Robyn");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
@@ -53,5 +53,5 @@ test("the climber table's Edit link opens the form", async ({ page }) => {
   await expect(page).toHaveURL(/\?edit=1/);
   await expect(page.getByRole("textbox", { name: "First name" })).toHaveValue("Robin");
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });

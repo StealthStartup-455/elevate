@@ -13,6 +13,7 @@ import DisabledReason from "@/components/ui/DisabledReason";
 import { checkInClimber } from "@/features/climbers/actions";
 import DeskWaiverDialog from "@/features/waivers/components/DeskWaiverDialog";
 import ClimberDetails from "@/features/climbers/components/ClimberDetails";
+import CustomerNotes from "@/features/climbers/components/CustomerNotes";
 import LinkButton from "@/features/climbers/components/LinkButton";
 import { formatDate, membershipDateLine, membershipPlanName } from "@/features/climbers/format";
 import type { Climber } from "@/features/climbers/types";
@@ -113,6 +114,9 @@ export default function ClimberProfile({
         <ClimberLabels climberId={c.id} labels={panel.labels} onChanged={onChanged} />
         <Membership climber={c} />
         <PassesAndDetails climber={c} revoked={panel.revoked} onChanged={onChanged} />
+        {panel.customerDetails ? (
+          <CustomerNotes key={c.id} climberId={c.id} details={panel.customerDetails} onChanged={onChanged} />
+        ) : null}
         <Attributes panel={panel} />
       </div>
       {/* Staff on an employee pass don't buy passes, and someone with no pass

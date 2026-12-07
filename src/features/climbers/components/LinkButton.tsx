@@ -19,7 +19,7 @@ export default function LinkButton({
   variant?: "contained" | "outlined" | "text";
   size?: "small" | "medium" | "large";
   /** warning: a renew link. error: a button staff must notice (POS in the Check in dialog). */
-  color?: "warning" | "error";
+  color?: "secondary" | "warning" | "error";
   fullWidth?: boolean;
   /** Runs when the link is clicked, as well as navigating (e.g. to close a dialog). */
   onClick?: () => void;

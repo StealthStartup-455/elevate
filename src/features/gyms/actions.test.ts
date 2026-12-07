@@ -91,6 +91,8 @@ describe("joinGym", () => {
       email: "alex@example.com",
       dateOfBirth: new Date("1998-06-15T00:00:00Z"),
       authUserId: "demo-account",
+      emergencyContactName: "Sam Climber",
+      emergencyContactPhone: "+12505550199",
     });
     fake.create.mockResolvedValue({ id: "target-climber" });
   });
@@ -108,6 +110,8 @@ describe("joinGym", () => {
         phone: "+12505550100",
         email: "alex@example.com",
         dateOfBirth: new Date("1998-06-15T00:00:00Z"),
+        emergencyContactName: "Sam Climber",
+        emergencyContactPhone: "+12505550199",
       },
       select: { id: true },
     });

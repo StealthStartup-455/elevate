@@ -131,7 +131,7 @@ test("Esc doesn't close the panel while editing details", async ({ page }) => {
   await find(page, "Maya Patel");
   const side = panel(page);
   await side.getByRole("tab", { name: "Details" }).click();
-  await side.getByRole("button", { name: "Edit" }).click();
+  await side.getByRole("button", { name: "Edit", exact: true }).click();
   await side.getByLabel(/first name/i).fill("Maya edited");
   await page.keyboard.press("Escape");
   await expect(side).toBeVisible();
