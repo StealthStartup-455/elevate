@@ -45,7 +45,10 @@ export default function DeskCamera() {
 
   const running = !paused && !dialogOpen;
   return (
-    <Box role="region" aria-label="Barcode scanner" className="flex flex-wrap items-center gap-2">
+    // Always as tall as the preview, so pausing (a desk dialog or dropdown
+    // opening) or "Camera off" never changes the nav's height and shifts the
+    // page under the pointer.
+    <Box role="region" aria-label="Barcode scanner" className="flex min-h-12 flex-wrap items-center gap-2">
       {running ? (
         <BarcodeCamera
           compact
