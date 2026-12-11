@@ -80,7 +80,7 @@ export default function ClimberProfile({
   return (
     <>
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
-        <Header title={`${c.lastName}, ${c.firstName}`} onClose={onClose} />
+        <Header title={`${c.firstName} ${c.lastName}`} onClose={onClose} />
         <Photo />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
