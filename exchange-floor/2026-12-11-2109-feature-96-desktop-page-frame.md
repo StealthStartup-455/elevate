@@ -1,0 +1,21 @@
+# 2026-12-11 21:09 UTC: One page frame for every screen, and a larger desk type scale
+
+- **Developer:** @Scott-Squires
+- **AI tool / model:** Claude Code (claude-opus-5-5)
+- **Issue / PR:** StealthStartup-455/elevate#96
+- **Branch:** `feature/96-desktop-page-frame`
+- **What the agent did:**
+  - Added `src/components/ui/PageFrame.tsx`: `PageFrame` (centred, max 1280px wide or 560px narrow, 16px between sections) and `PageHeader` (one `pageTitle`, optional back link, something beside the title, actions at the far end).
+  - Every desk page, the Calendar layout, the style guide, the staff-only page and the error page now use it. POS and a climber's page render `PageHeader` themselves because their header loads with data.
+  - Raised the desk type scale: page title 24, card title 16, KPI 28, body 14, secondary 13, label 12 (was 20, 14, 24, 13, 12, 11). Text inside controls follows it through the new `controlText` token, instead of hard-coded 12 and 13px in `theme.ts`.
+  - Updated `STYLE_GUIDE.md` (rules, type table, spacing table, Page patterns) and `/style-guide` (new Page frame section, gap between sections row).
+- **Files touched:** `src/components/ui/{PageFrame.tsx,README.md,theme/tokens.ts,theme/theme.ts}`, `src/app/globals.css`, `src/app/desk/**/page.tsx`, `src/app/desk/events/layout.tsx`, `src/features/pos/components/PointOfSale.tsx`, `src/app/{error.tsx,staff-only/page.tsx,style-guide/page.tsx}`, `STYLE_GUIDE.md`.
+- **Decisions and why:**
+  - New tokens: `layout.page` (1280), `space.section` (16), `controlText` (13/14/15), and Tailwind `max-w-page`. Scott owns the style guide and took #96.
+  - Body 14 and secondary 13, not the issue's example of 16 and 14: the desk stays dense enough for a full Check-in table, and touch screens already get 16px fields.
+  - `/me` keeps its own frame (`MeLayout`, one narrow column) and its own type scale, both unchanged. Sign-in screens stay a centred card.
+  - A climber's name is now the page header above the card, not a heading inside it. Its username uses `--font-mono` (it pointed at a `--font-geist-mono` variable that doesn't exist).
+  - `layout.narrow` is unchanged, so the marketing page's generated `docs/theme.css` stays in sync.
+- **Gotchas:** PR #312 (`fix/295-desk-usability-fixes`) also edits `src/app/desk/customers/new/page.tsx` (removes the /join line); whichever merges second needs a small merge. `ClimberTable` is untouched here, so no overlap with #303's PR.
+- **Open follow-ups:** None.
+- **Verification:** see the PR description.

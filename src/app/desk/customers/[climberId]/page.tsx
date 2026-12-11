@@ -6,6 +6,7 @@ import Typography from "@mui/material/Typography";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import PageFrame, { PageHeader } from "@/components/ui/PageFrame";
 import StatusPill, { type Status } from "@/components/ui/StatusPill";
 import { isManager, requireStaff } from "@/features/auth/staff";
 import CustomersBackLink from "@/features/climbers/components/CustomersBackLink";
@@ -38,14 +39,18 @@ export default function ClimberPage({
   searchParams,
 }: PageProps<"/desk/customers/[climberId]">) {
   return (
-    <div className="mx-auto flex w-full max-w-narrow flex-col gap-4 sm:gap-6">
-      <div className="flex flex-col items-start">
-        <CustomersBackLink searchParams={searchParams} />
-      </div>
-      <Suspense fallback={<p>Loading...</p>}>
+    <PageFrame width="narrow">
+      <Suspense
+        fallback={
+          <>
+            <PageHeader title="Customer" back={<CustomersBackLink searchParams={searchParams} />} />
+            <Typography variant="secondary">Loading…</Typography>
+          </>
+        }
+      >
         <ClimberCard params={params} searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 
@@ -84,7 +89,17 @@ async function ClimberCard({
 
   return (
     <>
-    <Card variant="outlined" sx={{ width: "100%", maxWidth: 560, borderRadius: 3 }}>
+    <PageHeader
+      title={`${climber.firstName} ${climber.lastName}`}
+      back={<CustomersBackLink searchParams={searchParams} />}
+      actions={
+        // Straight to the POS with this climber picked (#148).
+        <LinkButton href={`/desk/pos?climber=${climber.id}`} variant="outlined" color="error">
+          Open in POS
+        </LinkButton>
+      }
+    />
+    <Card variant="outlined" sx={{ width: "100%", borderRadius: 3 }}>
       <CardContent>
         {justAdded ? (
           <Alert severity="success" sx={{ mb: 4 }}>
@@ -92,26 +107,12 @@ async function ClimberCard({
             {climber.waiverStatus !== "valid" ? " Next, their waiver." : null}
           </Alert>
         ) : null}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
-              {climber.firstName} {climber.lastName}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Username{" "}
-              <Box
-                component="span"
-                sx={{ fontFamily: "var(--font-geist-mono)", color: "text.primary" }}
-              >
-                {climber.username}
-              </Box>
-            </Typography>
-          </div>
-          {/* Straight to the POS with this climber picked (#148). */}
-          <LinkButton href={`/desk/pos?climber=${climber.id}`} variant="outlined" color="error">
-            Open in POS
-          </LinkButton>
-        </div>
+        <Typography variant="secondary">
+          Username{" "}
+          <Box component="span" sx={{ fontFamily: "var(--font-mono)", color: "text.primary" }}>
+            {climber.username}
+          </Box>
+        </Typography>
 
         <Box sx={{ mt: 4 }}>
           <ClimberDetails

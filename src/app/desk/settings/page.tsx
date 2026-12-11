@@ -3,17 +3,17 @@ import Alert from "@mui/material/Alert";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
+import PageFrame from "@/components/ui/PageFrame";
 import { getDeskBranding } from "@/features/gyms/branding";
 import GymLogoForm from "@/features/gyms/components/GymLogoForm";
 
 export default function SettingsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-narrow flex-col gap-3">
-      <Typography variant="pageTitle">Gym settings</Typography>
+    <PageFrame width="narrow" title="Gym settings">
       <Suspense fallback={<Typography variant="body">Loading gym settings...</Typography>}>
         <GymSettings />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 

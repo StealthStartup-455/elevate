@@ -69,7 +69,8 @@
   --drop-shadow-*: initial;
   --shadow-float: var(--mui-palette-floatShadow); /* tooltips, menus, dialogs only */
 
-  --container-narrow: 560px; /* max-w-narrow: forms and member pages */
+  --container-page: 1280px; /* max-w-page: the widest a page's content gets (PageFrame) */
+  --container-narrow: 560px; /* max-w-narrow: forms, one record and member pages */
 }
 
 @layer base {
@@ -77,8 +78,8 @@
     background-color: var(--color-page);
     color: var(--color-fg);
     font-family: var(--font-sans);
-    font-size: 0.8125rem; /* the body text style, 13px */
-    line-height: 1.5;
+    font-size: 0.875rem; /* the body text style, 14px */
+    line-height: 1.4286; /* 20px */
     font-variant-numeric: tabular-nums;
   }
 

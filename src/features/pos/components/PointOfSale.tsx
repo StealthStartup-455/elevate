@@ -9,6 +9,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
+import { PageHeader } from "@/components/ui/PageFrame";
 import { useBackdropClose } from "@/components/ui/useBackdropClose";
 import { useDeskDialogOpen } from "@/features/check-ins/desk-dialogs";
 import { getPosClimber } from "../actions";
@@ -124,16 +125,18 @@ function Pos({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Typography variant="pageTitle">Point of sale</Typography>
-        <ClimberSearch
-          checkedInToday={checkedInToday}
-          renewalsDue={renewalsDue}
-          onSelect={(climber) => confirmSwitch(climber.id, climber.name, () => selectClimber(climber))}
-          onRenew={(renewal) => confirmSwitch(renewal.climberId, renewal.name, () => renew(renewal))}
-          onOpenChange={setSearching}
-        />
-      </div>
+      <PageHeader
+        title="Point of sale"
+        actions={
+          <ClimberSearch
+            checkedInToday={checkedInToday}
+            renewalsDue={renewalsDue}
+            onSelect={(climber) => confirmSwitch(climber.id, climber.name, () => selectClimber(climber))}
+            onRenew={(renewal) => confirmSwitch(renewal.climberId, renewal.name, () => renew(renewal))}
+            onOpenChange={setSearching}
+          />
+        }
+      />
       {/* Blurs just the sale area while the search is open; the nav and header stay sharp. */}
       <Box
         className="grid items-start gap-3 lg:grid-cols-3"

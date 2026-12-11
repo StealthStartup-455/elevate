@@ -7,6 +7,7 @@ import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
+import PageFrame from "@/components/ui/PageFrame";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import LinkArrow from "@/components/ui/LinkArrow";
@@ -20,12 +21,11 @@ import { getStaffWaiverWording } from "@/features/waivers/queries";
 // can publish new wording from here.
 export default function WaiversPage({ searchParams }: PageProps<"/desk/waivers">) {
   return (
-    <div className="flex flex-col gap-3">
-      <Typography variant="pageTitle">Waivers</Typography>
+    <PageFrame title="Waivers">
       <Suspense fallback={<Typography variant="secondary">Loading waivers…</Typography>}>
         <Waivers searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 

@@ -16,7 +16,7 @@ Do:
 
 1. Use MUI components for anything interactive and for all text. Use Tailwind only for layout.
 2. Use `<Typography variant="...">` with one of the six text styles: `pageTitle`, `cardTitle`, `kpi`, `body`, `secondary`, `label`.
-3. Put **one** `pageTitle` on each screen. Card titles are the only other headings.
+3. Put every screen in `<PageFrame>`, which gives it the **one** `pageTitle`, its actions and the page width. Card titles are the only other headings.
 4. Make supporting information secondary: timestamps, descriptions, units, "member since". If you're unsure, it's secondary.
 5. Use teal (`color="primary"`, the default) only for things that **do something**: check in, save, buy, send, generate.
 6. Use slate blue (`color="secondary"`) only for things that **move you around or change the view**: links, tabs, filters, timeframes, toggles.
@@ -113,12 +113,14 @@ Two faces from one family: **IBM Plex Sans** for everything, and IBM Plex Sans a
 
 | Variant | Size / line height | Weight | Renders | Use for |
 |---|---|---|---|---|
-| `pageTitle` | 20 / 24px, condensed | 700 | `<h1>` | One per screen |
-| `cardTitle` | 14 / 18px, condensed | 600 | `<h2>` | Card titles, the only other headings |
-| `kpi` | 24 / 26px, condensed | 600 | `<p>` | Big numbers |
-| `body` | 13 / 20px | 400 | `<p>` | Everything people read |
-| `secondary` | 12 / 17px, muted color built in | 400 | `<p>` | Supporting info |
-| `label` | 11 / 14px, uppercase, muted | 600 | `<span>` | Table column headers only |
+| `pageTitle` | 24 / 28px, condensed | 700 | `<h1>` | One per screen, from `PageFrame` |
+| `cardTitle` | 16 / 20px, condensed | 600 | `<h2>` | Card titles, the only other headings |
+| `kpi` | 28 / 32px, condensed | 600 | `<p>` | Big numbers |
+| `body` | 14 / 20px | 400 | `<p>` | Everything people read |
+| `secondary` | 13 / 18px, muted color built in | 400 | `<p>` | Supporting info |
+| `label` | 12 / 16px, uppercase, muted | 600 | `<span>` | Table column headers only |
+
+The scale was raised for laptop screens in #96 (body was 13px, secondary 12px). Text inside controls follows it through `controlText` in `tokens.ts`: buttons, fields, menus, tabs and table cells are 14px; small buttons, chips, segmented controls and tooltips are 13px.
 
 ```tsx
 <Typography variant="pageTitle">Front desk</Typography>
@@ -153,13 +155,15 @@ Everything sits on a **4px grid**. MUI's spacing unit and Tailwind's spacing ste
 | Token | Value | Tailwind | `sx` |
 |---|---|---|---|
 | Page margin | 16px | `p-4` | `p: 4` |
+| Gap between sections | 16px | `gap-4` | built into `PageFrame` |
 | Gap between cards | 12px | `gap-3` | `gap: 3` |
 | Card padding | 12px | `p-3` | built into `CardContent` |
 | Gap inside a card | 8px | `gap-2` | `gap: 2` |
 | Table cell padding, top and bottom | 6px | n/a | built into `TableCell` |
-| Narrow page width (forms, member pages) | 560px | `max-w-narrow` | n/a |
+| Page width (staff pages) | 1280px, centred | `max-w-page` | built into `PageFrame` |
+| Narrow page width (forms, one record, member pages) | 560px | `max-w-narrow` | `PageFrame width="narrow"` |
 
-Closer means related: the gap inside a card is smaller than the gap between cards, which is smaller than the page margin.
+Closer means related: the gap inside a card is smaller than the gap between cards, which is smaller than the gap between sections and the page margin.
 
 ### Control heights
 
@@ -323,27 +327,38 @@ In tables, `TableHead` cells get the `label` style automatically. Use `hover` on
 
 ## Page patterns
 
-**Staff page** (`/desk/...`): full width with the page margin.
+Every screen sits in **`PageFrame`** (`src/components/ui/PageFrame.tsx`, #96). It centres the content, caps its width, puts the title and the page's actions in one header row, and leaves 16px between the header and each section. Don't build page headers or widths by hand.
+
+| Prop | What it does |
+|---|---|
+| `title` | The page's one `pageTitle` (`<h1>`) |
+| `back` | A back link above the title (`← Customers`) |
+| `beside` | Something next to the title, such as the Check-in day picker |
+| `actions` | The page's buttons or search, at the far end of the header row |
+| `width` | `"wide"` (default, up to 1280px) or `"narrow"` (560px) |
+
+**Staff page** (`/desk/...`): wide.
 
 ```tsx
-<div className="flex flex-col gap-3">
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <Typography variant="pageTitle">Front desk</Typography>
-    <Button variant="contained">Check in member</Button>
-  </div>
+<PageFrame title="Front desk" actions={<Button variant="contained">Check in member</Button>}>
   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{/* KpiTiles */}</div>
   <div className="grid gap-3 lg:grid-cols-3">{/* cards */}</div>
-</div>
+</PageFrame>
 ```
 
-**Member page or form** (`/me`, `/join`): one narrow column.
+**Form or one record** (New customer, a climber, a signed waiver, settings): narrow.
 
 ```tsx
-<div className="mx-auto flex w-full max-w-narrow flex-col gap-3">
-  <Typography variant="pageTitle">My dashboard</Typography>
+<PageFrame width="narrow" title="New customer" back={<CustomersBackLink searchParams={searchParams} />}>
   <Card>…</Card>
-</div>
+</PageFrame>
 ```
+
+**Title that loads with the data** (a climber's name): leave `title` out and put `<PageHeader>` first inside the frame, with the same props. Its loading fallback shows a `PageHeader` with a general title ("Customer").
+
+**Sign-in screens** (`/login`, `/signup`, `/gym/signup`) are the exception: one centred card under the logo, with the title inside the card.
+
+**Climber app** (`/me`): `MeLayout` already gives every tab one narrow column, so its pages don't use `PageFrame`. See "Climber app" below.
 
 ## Writing
 
@@ -378,8 +393,8 @@ The member side (`/me`) is a phone app for climbers, not a front-desk tool, so i
 | | Desk | Climber app |
 |---|---|---|
 | Face | IBM Plex Sans, condensed headers | Figtree (Plex Mono for member codes) |
-| Body text | 13px | 17px; secondary 15px |
-| Titles | 20px page, 14px card | 28px page, 20px card, 40px for the one big answer (`kpi`) |
+| Body text | 14px; secondary 13px | 17px; secondary 15px |
+| Titles | 24px page, 16px card | 28px page, 20px card, 40px for the one big answer (`kpi`) |
 | Cards | 1px border, 6px corners | No border, white on grey, 20px corners, 20px padding |
 | Buttons | 28px, 4px corners, tinted secondary | 48px (44px small, 56px large), 14px corners; secondary is white with a border |
 | Accent | Teal actions, slate-blue navigation | Teal only: actions, the current tab, links, meters |

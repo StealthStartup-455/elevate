@@ -11,6 +11,7 @@ How to use all of this: [`STYLE_GUIDE.md`](../../../STYLE_GUIDE.md). Live exampl
 | `theme/mui-augment.d.ts` | TypeScript types for the custom palette colors and the six text styles. |
 | `theme/fonts.ts` | IBM Plex Sans and IBM Plex Mono via `next/font`. |
 | `ThemeRegistry.tsx` | Wraps the app in the theme (used by the root layout). |
+| `PageFrame.tsx` | The frame every screen sits in: page width, header (title, back link, actions) and section spacing. `PageHeader` for titles that load with data. |
 | `LinkArrow.tsx` | Link to another page, with an arrow. |
 | `HelpTip.tsx` | "?" with a tooltip. |
 | `DisabledReason.tsx` | Wraps a disabled control so it can say why. |
