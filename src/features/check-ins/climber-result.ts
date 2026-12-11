@@ -55,11 +55,13 @@ export function climberCheckIn({ scan, checkIn, status }: CheckInFacts): Climber
     return { state: "checked_in", at: checkIn.label };
   }
   if (!scan) return { state: "none" };
+  // Staff cleared it from Arrivals without checking them in: the desk no
+  // longer has it, whatever was in the way.
+  if (scan.takenAt) return { state: "cleared", scanId: scan.id };
   // Worked out now, not when they scanned: once they sign the waiver or buy a
   // pass, the old reason goes away by itself.
   const reasons = checkInBlocks(status);
   if (reasons.length) return { state: "blocked", scanId: scan.id, reasons };
-  if (scan.takenAt) return { state: "cleared", scanId: scan.id };
   return { state: "waiting", scanId: scan.id };
 }
 

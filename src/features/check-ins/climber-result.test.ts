@@ -61,6 +61,11 @@ describe("climberCheckIn", () => {
 
   it("says the desk closed a scan it didn't check in", () => {
     expect(climberCheckIn({ scan: scan(0, at(2)), status: ready })).toEqual({ state: "cleared", scanId: "scan-1" });
+    // Even with something in the way: the desk no longer has the scan.
+    expect(climberCheckIn({ scan: scan(0, at(2)), status: { ...ready, waiverStatus: "missing" } })).toEqual({
+      state: "cleared",
+      scanId: "scan-1",
+    });
   });
 });
 

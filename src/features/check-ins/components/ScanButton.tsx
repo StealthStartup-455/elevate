@@ -90,7 +90,8 @@ export default function ScanButton({ canBuyInApp }: { canBuyInApp: boolean }) {
       show(await recordScan());
     } catch {
       // Offline or the server didn't answer: say so, and keep the screen as
-      // it was (#130). A retry can't check them in twice: the server refuses
+      // it was (#130). The scan may still have been saved before the answer
+      // was lost, so the phone says it couldn't confirm, not that it failed. A retry can't check them in twice: the server refuses
       // a second check-in within two hours.
       setFailed("scan");
     } finally {
@@ -112,7 +113,7 @@ export default function ScanButton({ canBuyInApp }: { canBuyInApp: boolean }) {
             }
           >
             {failed === "scan"
-              ? "Couldn't reach the gym, so your scan wasn't sent. Check your connection and try again."
+              ? "Couldn't reach the gym, so we couldn't confirm your scan. Check your connection and try again."
               : "Couldn't reach the gym to check your status. Check your connection and try again."}
           </Alert>
         ) : null}

@@ -36,7 +36,7 @@ test("a scan while the phone is offline says so, and works once back online", as
   await pressScan(phone);
   // A connection problem, not a refusal: the code stays on screen, with Try again (#224).
   const result = scanResult(phone);
-  await expect(result).toContainText("your scan wasn't sent", { timeout: 20_000 });
+  await expect(result).toContainText("couldn't confirm your scan", { timeout: 20_000 });
   await expect(result).not.toContainText("Can't check you in yet");
   await expect(phone.getByRole("img", { name: /Check-in barcode for/ })).toBeVisible();
 
