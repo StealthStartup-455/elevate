@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { pressScan } from "./climber";
+import { pressScan, scanResult } from "./climber";
 import { arrivalToast, clearArrival, expectNotWaiting } from "./desk-arrivals";
 
 // A scan reaches the desk wherever staff are, and isn't lost until staff deal
@@ -22,7 +22,8 @@ async function logIn(page: Page, username: string, landsOn: RegExp) {
 
 async function scan(phone: Page) {
   await pressScan(phone);
-  await expect(phone.getByRole("dialog")).toContainText("Sent to the desk", { timeout: 20_000 });
+  // Every climber here has something in the way, so the desk has the scan but they're not in.
+  await expect(scanResult(phone)).toContainText("Can't check you in yet", { timeout: 20_000 });
 }
 
 // Close every page afterwards: a desk left open keeps polling.

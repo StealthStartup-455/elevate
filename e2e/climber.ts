@@ -12,6 +12,12 @@ export async function openTab(page: Page, name: "Home" | "Check in" | "Membershi
   );
 }
 
+// What the Check in tab says about the latest scan (#224): waiting for staff,
+// what's in the way, or checked in. Not a dialog: the code stays on screen.
+export function scanResult(phone: Page) {
+  return phone.getByRole("status", { name: "Check-in result" });
+}
+
 export async function pressScan(phone: Page) {
   if (!new URL(phone.url()).pathname.startsWith("/me/check-in")) await openTab(phone, "Check in");
   await phone.getByRole("button", { name: "Simulate scan" }).click();

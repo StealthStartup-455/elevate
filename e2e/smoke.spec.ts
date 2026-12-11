@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { openTab, pressScan, signUpDemoCustomer } from "./climber";
+import { openTab, pressScan, scanResult, signUpDemoCustomer } from "./climber";
 import { arrivalToast, clearArrival, expectNotWaiting, openArrival } from "./desk-arrivals";
 import { signWaiverForm } from "./sign-waiver";
 
@@ -50,7 +50,7 @@ test("a member with nothing in the way is checked in by their scan, once", async
   // First scan checks them in (#273): the phone says so, and every desk gets
   // a toast saying who came in, with nothing waiting in Arrivals.
   await pressScan(phone);
-  await expect(phone.getByRole("dialog")).toContainText("You're checked in", { timeout: 20_000 });
+  await expect(scanResult(phone)).toContainText("You're checked in", { timeout: 20_000 });
   const toast = arrivalToast(desk, "Demo Valid-Active");
   await expect(toast).toContainText("Checked in at", { timeout: 20_000 });
   await expect(toast).not.toContainText("Ready to check in");
@@ -65,10 +65,9 @@ test("a member with nothing in the way is checked in by their scan, once", async
 
   // Second scan within two hours: not checked in again. The toast says they're
   // already in, and the scan clears itself once the toast goes (#225).
-  await phone.getByRole("dialog").getByRole("button", { name: "Back to menu" }).click();
   await phone.reload();
   await pressScan(phone);
-  await expect(phone.getByRole("dialog")).toContainText("You're already checked in", { timeout: 20_000 });
+  await expect(scanResult(phone)).toContainText("You're already checked in", { timeout: 20_000 });
   await expect(toast).toContainText("Already checked in at", { timeout: 20_000 });
   await toast.getByRole("button", { name: /^Dismiss/ }).click();
   await expectNotWaiting(desk, "Demo Valid-Active");
@@ -80,7 +79,8 @@ test("a scan made before the desk opens still shows when it opens", async ({ bro
   await logIn(phone, "demo-expired-active", /\/me/);
   // Scan while nobody is at the desk, and wait until the phone says it's sent.
   await pressScan(phone);
-  await expect(phone.getByRole("dialog")).toContainText("Sent to the desk", { timeout: 20_000 });
+  await expect(scanResult(phone)).toContainText("Can't check you in yet", { timeout: 20_000 });
+  await expect(scanResult(phone)).toContainText("Your waiver has expired.");
 
   // The desk opens afterwards: the arrival is waiting for it (#127).
   await logIn(desk, "desk", /\/desk/);
