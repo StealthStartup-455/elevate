@@ -5,7 +5,7 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import PageFrame, { PageHeader } from "@/components/ui/PageFrame";
 import StatusPill, { type Status } from "@/components/ui/StatusPill";
 import { isManager, requireStaff } from "@/features/auth/staff";
@@ -38,17 +38,19 @@ export default function ClimberPage({
   params,
   searchParams,
 }: PageProps<"/desk/customers/[climberId]">) {
+  // One back link for the loading header and the loaded one.
+  const back = <CustomersBackLink searchParams={searchParams} />;
   return (
     <PageFrame width="narrow">
       <Suspense
         fallback={
           <>
-            <PageHeader title="Customer" back={<CustomersBackLink searchParams={searchParams} />} />
+            <PageHeader title="Customer" back={back} />
             <Typography variant="secondary">Loading…</Typography>
           </>
         }
       >
-        <ClimberCard params={params} searchParams={searchParams} />
+        <ClimberCard params={params} searchParams={searchParams} back={back} />
       </Suspense>
     </PageFrame>
   );
@@ -57,7 +59,8 @@ export default function ClimberPage({
 async function ClimberCard({
   params,
   searchParams,
-}: Pick<PageProps<"/desk/customers/[climberId]">, "params" | "searchParams">) {
+  back,
+}: Pick<PageProps<"/desk/customers/[climberId]">, "params" | "searchParams"> & { back: ReactNode }) {
   const { climberId } = await params;
   // ?added=1: staff just created this climber at the desk (#88).
   const query = await searchParams;
@@ -91,7 +94,7 @@ async function ClimberCard({
     <>
     <PageHeader
       title={`${climber.firstName} ${climber.lastName}`}
-      back={<CustomersBackLink searchParams={searchParams} />}
+      back={back}
       actions={
         // Straight to the POS with this climber picked (#148).
         <LinkButton href={`/desk/pos?climber=${climber.id}`} variant="outlined" color="error">

@@ -110,10 +110,11 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
 export default function StyleGuidePage() {
   return (
     <main className="p-4 sm:p-6">
-      <PageFrame title="Style guide" actions={<ColorModeToggle />}>
-        <Typography variant="secondary">
-          The live version of STYLE_GUIDE.md. Every example uses the real theme. Crimp density, granite palette.
-        </Typography>
+      <PageFrame
+        title="Style guide"
+        subtitle="The live version of STYLE_GUIDE.md. Every example uses the real theme. Crimp density, granite palette."
+        actions={<ColorModeToggle />}
+      >
 
         <Section id="colors" title="Colors" intro="Greys build the structure. Color only appears where it means something.">
           <div className="flex flex-col gap-4">

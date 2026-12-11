@@ -13,24 +13,33 @@ import type { ReactNode } from "react";
 //
 // When the title loads with the page's data (a climber's name), leave `title` out and
 // render <PageHeader> as the frame's first child instead.
+type HeaderProps = {
+  title: ReactNode;
+  /** A back link above the title. */
+  back?: ReactNode;
+  /** One line of secondary text right under the title. */
+  subtitle?: ReactNode;
+  /** Next to the title, such as a day picker. */
+  beside?: ReactNode;
+  /** The page's buttons or search, at the far end of the header row. */
+  actions?: ReactNode;
+};
+
+// The header props only render with a title, so the types refuse them without one
+// rather than dropping them without a word.
+type FrameHeader = HeaderProps | { [K in keyof HeaderProps]?: never };
+
 export default function PageFrame({
-  title,
-  back,
-  beside,
-  actions,
   width = "wide",
   children,
-}: {
-  title?: ReactNode;
-  back?: ReactNode;
-  beside?: ReactNode;
-  actions?: ReactNode;
+  ...header
+}: FrameHeader & {
   width?: "wide" | "narrow";
   children?: ReactNode;
 }) {
   return (
     <div className={`mx-auto flex w-full flex-col gap-4 ${width === "narrow" ? "max-w-narrow" : "max-w-page"}`}>
-      {title !== undefined && <PageHeader title={title} back={back} beside={beside} actions={actions} />}
+      {header.title !== undefined && <PageHeader {...header} />}
       {children}
     </div>
   );
@@ -38,24 +47,17 @@ export default function PageFrame({
 
 // The page's one title (an <h1>), with an optional back link above it, something beside
 // it (a day picker) and actions at the far end (the page's main button, a search).
-export function PageHeader({
-  title,
-  back,
-  beside,
-  actions,
-}: {
-  title: ReactNode;
-  back?: ReactNode;
-  beside?: ReactNode;
-  actions?: ReactNode;
-}) {
+export function PageHeader({ title, back, subtitle, beside, actions }: HeaderProps) {
   return (
     <header className="flex flex-col items-start gap-1">
       {back}
       <div className="flex w-full flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <Typography variant="pageTitle">{title}</Typography>
-          {beside}
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <Typography variant="pageTitle">{title}</Typography>
+            {beside}
+          </div>
+          {subtitle && <Typography variant="secondary">{subtitle}</Typography>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

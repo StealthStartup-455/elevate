@@ -120,7 +120,7 @@ Two faces from one family: **IBM Plex Sans** for everything, and IBM Plex Sans a
 | `secondary` | 13 / 18px, muted color built in | 400 | `<p>` | Supporting info |
 | `label` | 12 / 16px, uppercase, muted | 600 | `<span>` | Table column headers only |
 
-The scale was raised for laptop screens in #96 (body was 13px, secondary 12px). Text inside controls follows it through `controlText` in `tokens.ts`: buttons, fields, menus, tabs and table cells are 14px; small buttons, chips, segmented controls and tooltips are 13px.
+The scale was raised for laptop screens in #96 (body was 13px, secondary 12px). Text inside controls follows it through `controlText` in `tokens.ts`: buttons, fields, menus, tabs and table cells are 14px; small buttons, chips, segmented controls and tooltips are 13px; large buttons are 15px. Control heights didn't change, so a small button is still 24px tall.
 
 ```tsx
 <Typography variant="pageTitle">Front desk</Typography>
@@ -333,9 +333,12 @@ Every screen sits in **`PageFrame`** (`src/components/ui/PageFrame.tsx`, #96). I
 |---|---|
 | `title` | The page's one `pageTitle` (`<h1>`) |
 | `back` | A back link above the title (`← Customers`) |
+| `subtitle` | One line of secondary text right under the title |
 | `beside` | Something next to the title, such as the Check-in day picker |
 | `actions` | The page's buttons or search, at the far end of the header row |
 | `width` | `"wide"` (default, up to 1280px) or `"narrow"` (560px) |
+
+`back`, `subtitle`, `beside` and `actions` need `title`; TypeScript refuses them without it.
 
 **Staff page** (`/desk/...`): wide.
 
