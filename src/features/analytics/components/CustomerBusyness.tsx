@@ -145,7 +145,12 @@ function weekRows(
       ? axis.map((hour) => {
           if (!isOpenDuring(day.hours, hour)) return { value: null, level: 0 };
           const value = typical.values[day.weekday]?.[hour - typical.startHour] ?? 0;
-          return { value, level: heatLevel(value, thresholds), now: isToday && hour === gymWeek.now.hour };
+          return {
+            value,
+            level: heatLevel(value, thresholds),
+            now: isToday && hour === gymWeek.now.hour,
+            hour: formatClock(hour * 60),
+          };
         })
       : null;
   return {
