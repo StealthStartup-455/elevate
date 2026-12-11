@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CUSTOMERS_PAGE_SIZE, pageOfCustomers, parsePage, parseSort, sortCustomers } from "./customer-list";
+import { CUSTOMERS_PAGE_SIZE, customerListSummary, pageOfCustomers, parsePage, parseSort, sortCustomers } from "./customer-list";
 import type { WaiverStatus } from "./types";
 
 const row = (id: number, waiverStatus: WaiverStatus = "valid") => ({ id: String(id), waiverStatus });
@@ -57,5 +57,25 @@ describe("customer list sorting", () => {
 
   it("puts missing, then expired waivers first, A to Z within each", () => {
     expect(sortCustomers(rows, "waiver").map((r) => r.id)).toEqual(["3", "5", "2", "1", "4"]);
+  });
+});
+
+describe("customer list summary", () => {
+  const all = Array.from({ length: 103 }, (_, i) => row(i + 1));
+
+  it("shows the range when not searching", () => {
+    expect(customerListSummary(pageOfCustomers(all, 1), 103, 103, false)).toBe("1–25 of 103");
+    expect(customerListSummary(pageOfCustomers([], 1), 0, 0, false)).toBe("0 customers");
+  });
+
+  it("says how many a search matched out of everyone", () => {
+    const hits = all.slice(0, 40);
+    expect(customerListSummary(pageOfCustomers(hits, 1), 40, 103, true)).toBe("1–25 of 40 matches (103 customers)");
+    expect(customerListSummary(pageOfCustomers(hits.slice(0, 1), 1), 1, 103, true)).toBe("1–1 of 1 match (103 customers)");
+  });
+
+  it("says plainly when a search matches nobody", () => {
+    expect(customerListSummary(pageOfCustomers([], 1), 0, 103, true)).toBe("No matches among 103 customers");
+    expect(customerListSummary(pageOfCustomers([], 1), 0, 1, true)).toBe("No matches among 1 customer");
   });
 });

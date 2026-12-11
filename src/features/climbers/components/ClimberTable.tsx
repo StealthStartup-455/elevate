@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import DisabledReason from "@/components/ui/DisabledReason";
 import {
   CUSTOMER_SORTS,
+  customerListSummary,
   pageOfCustomers,
   parsePage,
   parseSort,
@@ -56,7 +57,7 @@ function PageArrow({
   }
   return (
     <DisabledReason reason={reason}>
-      <IconButton aria-label={label} disabled sx={{ lineHeight: 1 }}>
+      <IconButton aria-label={label} disabled color="secondary" sx={{ lineHeight: 1 }}>
         {children}
       </IconButton>
     </DisabledReason>
@@ -193,8 +194,7 @@ export default function ClimberTable({ rows }: { rows: ClimberRow[] }) {
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
         <Typography variant="secondary">
-          {shown.range}
-          {searching && ` matches (${rows.length} customers)`}
+          {customerListSummary(shown, visible.length, rows.length, searching)}
         </Typography>
         <nav aria-label="Pages" className="flex items-center gap-1">
           <PageArrow

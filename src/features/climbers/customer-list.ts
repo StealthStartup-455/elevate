@@ -54,3 +54,21 @@ export function pageOfCustomers<T>(rows: T[], asked: number): CustomerPage<T> {
     total === 0 ? "0 customers" : `${start + 1}–${start + shown.length} of ${total}`;
   return { rows: shown, page, pageCount, range };
 }
+
+const customers = (n: number) => `${n} ${n === 1 ? "customer" : "customers"}`;
+
+/**
+ * The line under the list. A search says how many of everyone it matched;
+ * a search that matches nobody says so plainly, instead of "0 customers
+ * matches (103 customers)".
+ */
+export function customerListSummary(
+  shown: Pick<CustomerPage<unknown>, "range">,
+  matched: number,
+  everyone: number,
+  searching: boolean,
+): string {
+  if (!searching) return everyone === 0 ? customers(0) : shown.range;
+  if (matched === 0) return `No matches among ${customers(everyone)}`;
+  return `${shown.range} ${matched === 1 ? "match" : "matches"} (${customers(everyone)})`;
+}

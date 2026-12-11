@@ -15,5 +15,6 @@
   - While searching, results stay best match first and Sort by is disabled with a `DisabledReason`. Typing a search goes back to page 1.
   - A membership column (#257) was not added here.
 - **Gotchas:** `e2e/climber-details.spec.ts` clicked a new climber's Edit link straight from the list; with paging the climber may not be on page 1, so the test now searches first.
+- **Review fixes (Seth's review):** the line under the list now comes from `customerListSummary`. A search that matches nobody reads "No matches among 103 customers" instead of "0 customers matches (103 customers)". The disabled pager arrows keep `color="secondary"`. The search field width was left as is: the toolbar wraps, so the sort control drops below rather than squeezing the field.
 - **Open follow-ups:** None.
-- **Verification:** `npm run lint` passed. `npm test`: 59 files, 538 passed. `npm run build` passed (second try; the first stops on the Next.js security notice, #283). Playwright `e2e/customers-list.spec.ts` and `e2e/climber-details.spec.ts`: 4 passed. Checked at 1440px in light and dark.
+- **Verification:** `npm run lint` passed. `npm test`: 59 files, 538 passed. `npm run build` passed (second try; the first stops on the Next.js security notice, #283). Playwright `e2e/customers-list.spec.ts` and `e2e/climber-details.spec.ts`: 4 passed. Checked at 1440px in light and dark. After the review fixes: lint passed, `npm test` 541 passed, build passed (second try).
