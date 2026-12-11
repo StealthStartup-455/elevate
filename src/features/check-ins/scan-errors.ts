@@ -37,11 +37,14 @@ export function currentScanErrors(): ScanError[] {
   return errors;
 }
 
+// The server has none. One shared array: React needs the same one every time.
+const NO_ERRORS: ScanError[] = [];
+
 export function useScanErrors(): ScanError[] {
   return useSyncExternalStore(
     subscribe,
     currentScanErrors,
-    () => [],
+    () => NO_ERRORS,
   );
 }
 

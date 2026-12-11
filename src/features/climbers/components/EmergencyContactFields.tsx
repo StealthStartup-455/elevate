@@ -1,6 +1,7 @@
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { EmergencyContact, EmergencyContactErrors } from "../emergency-contact";
+import { formatPhone } from "../phone";
 
 export default function EmergencyContactFields({
   values,
@@ -29,7 +30,7 @@ export default function EmergencyContactFields({
         required
         fullWidth
         autoComplete="off"
-        defaultValue={values.emergencyContactPhone}
+        defaultValue={formatPhone(values.emergencyContactPhone ?? "")}
         error={Boolean(errors.emergencyContactPhone)}
         helperText={errors.emergencyContactPhone}
       />

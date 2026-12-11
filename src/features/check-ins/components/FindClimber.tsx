@@ -57,7 +57,11 @@ export default function FindClimber() {
       <Autocomplete
         id="find-climber"
         className="w-full"
-        options={q === "" ? [] : results}
+        // Only results for what is typed now, so Enter can't open someone from
+        // an earlier search.
+        options={searched ? results : []}
+        // Enter picks the top match.
+        autoHighlight
         // The server already matched and ranked them, typos included.
         filterOptions={(options) => options}
         getOptionLabel={(c) => c.name}

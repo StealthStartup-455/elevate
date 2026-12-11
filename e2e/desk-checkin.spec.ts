@@ -100,3 +100,17 @@ test("Find climber searches on the server and opens the climber's panel", async 
   await expect(page).toHaveURL(/\/desk\?climber=[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "Le, Tyler", level: 2 })).toBeVisible();
 });
+
+test("Enter in Find climber opens the top match, never one from an earlier search (#295)", async ({ page }) => {
+  await logIn(page);
+  const search = page.getByRole("combobox", { name: "Find climber" });
+  await search.fill("tyler le");
+  await expect(page.getByRole("option", { name: /Tyler Le/ })).toBeVisible();
+  // Pressed before the new search answers: Tyler isn't who was typed.
+  await search.fill("agam kamran");
+  await search.press("Enter");
+  await expect(page.getByRole("option", { name: /Agam Kamran/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/desk$/);
+  await search.press("Enter");
+  await expect(page.getByRole("heading", { name: "Kamran, Agam", level: 2 })).toBeVisible();
+});

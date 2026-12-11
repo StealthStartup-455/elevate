@@ -86,14 +86,14 @@ test("account settings sync across gyms while customer notes stay private to eac
     await openTab(customer, "Check in");
     await customer.goto("/me/waiver");
     await expect(customer.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Jordan Contact");
-    await expect(customer.getByRole("textbox", { name: "Phone number", exact: true })).toHaveValue("+12505550102");
+    await expect(customer.getByRole("textbox", { name: "Phone number", exact: true })).toHaveValue("250-555-0102");
 
     await customer.getByRole("button", { name: gymName, exact: true }).click();
     await customer.getByRole("menuitem", { name: "Elevate Demo Gym", exact: true }).click();
     await expect(customer).toHaveURL(/\/me$/);
     await customer.goto("/me/settings");
     await expect(settings.getByRole("textbox", { name: "First name", exact: true })).toHaveValue("Updated");
-    await expect(settings.getByRole("textbox", { name: "Phone number", exact: true })).toHaveValue("+12505550101");
+    await expect(settings.getByRole("textbox", { name: "Phone number", exact: true })).toHaveValue("250-555-0101");
     await expect(settings.getByRole("textbox", { name: "Emergency contact name", exact: true })).toHaveValue("Jordan Contact");
 
     await owner.goto(`/desk/customers/${secondId}`);

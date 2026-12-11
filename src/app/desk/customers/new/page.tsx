@@ -14,9 +14,6 @@ export default function NewClimberPage({ searchParams }: PageProps<"/desk/custom
       </div>
       <Card variant="outlined" sx={{ width: "100%", maxWidth: 560, borderRadius: 3 }}>
         <CardContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 5 }}>
-            Same form a new customer fills in on /join.
-          </Typography>
           <ClimberForm action={createClimberAtDesk} submitLabel="Create account" />
         </CardContent>
       </Card>
