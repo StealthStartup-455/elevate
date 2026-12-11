@@ -160,7 +160,8 @@ test("the desk has a scanner on every page, and says so when there is no camera 
   await logIn(page, "desk", /\/desk/);
   for (const path of ["/desk", "/desk/pos", "/desk/customers"]) {
     await page.goto(path);
-    const scanner = page.getByRole("region", { name: "Barcode scanner" });
+    // In the nav bar, not floating over the page's tables (#293).
+    const scanner = page.getByRole("navigation").getByRole("region", { name: "Barcode scanner" });
     await expect(scanner).toBeVisible();
     // The test browser has no camera.
     await expect(scanner).toContainText("Camera off");
