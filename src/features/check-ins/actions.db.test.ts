@@ -33,7 +33,7 @@ vi.mock("@/lib/gym", () => ({
   getGym: async () => db.gym.findUniqueOrThrow({ where: { slug: SLUG } }),
 }));
 
-const { getDeskClimberPanel, recordScan, scanBarcode, waitingDeskScans } = await import("./actions");
+const { finishDeskScan, getDeskClimberPanel, myCheckIn, recordScan, scanBarcode, waitingDeskScans } = await import("./actions");
 const { saveScan } = await import("./scan-store");
 
 // 2 p.m. in Los Angeles (UTC-8). Not Vancouver: tzdata 2026b keeps BC on
@@ -312,7 +312,7 @@ describe("recordScan in demo mode", () => {
   it("checks in a ready climber, and keeps the scan so every desk hears who came in", async () => {
     const id = await member();
     auth.climberId = id;
-    expect(await recordScan()).toEqual({ ok: true, checkedIn: true, alreadyIn: false });
+    expect(await recordScan()).toEqual({ state: "checked_in", at: "2:00 p.m." });
 
     const visits = await db.checkIn.findMany({ where: { climberId: id } });
     expect(visits.map((v) => v.method)).toEqual(["QR"]);
@@ -328,7 +328,7 @@ describe("recordScan in demo mode", () => {
     const id = await member();
     await db.waiver.deleteMany({ where: { climberId: id } });
     auth.climberId = id;
-    expect(await recordScan()).toEqual({ ok: true, checkedIn: false, alreadyIn: false });
+    expect(await recordScan()).toMatchObject({ state: "blocked", reasons: ["waiver_missing"] });
     expect(await db.checkIn.count({ where: { climberId: id } })).toBe(0);
 
     const [arrival] = await waitingDeskScans();
@@ -340,7 +340,7 @@ describe("recordScan in demo mode", () => {
     const id = await member();
     await checkIn(id, 30);
     auth.climberId = id;
-    expect(await recordScan()).toEqual({ ok: true, checkedIn: false, alreadyIn: true });
+    expect(await recordScan()).toMatchObject({ state: "already_in", at: "1:30 p.m." });
     expect(await db.checkIn.count({ where: { climberId: id } })).toBe(1);
 
     const [arrival] = await waitingDeskScans();
@@ -354,7 +354,7 @@ describe("recordScan in demo mode", () => {
       data: { gymId, climberId: id, kind: "PUNCH", visitsLeft: 2, startsAt: new Date(NOW.getTime() - 1440 * MINUTE) },
     });
     auth.climberId = id;
-    expect(await recordScan()).toMatchObject({ checkedIn: true });
+    expect(await recordScan()).toMatchObject({ state: "checked_in" });
     expect((await db.pass.findFirstOrThrow({ where: { climberId: id } })).visitsLeft).toBe(1);
   });
 
@@ -362,7 +362,7 @@ describe("recordScan in demo mode", () => {
     const id = await member();
     auth.climberId = id;
     auth.demo = false;
-    expect(await recordScan()).toEqual({ ok: true, checkedIn: false, alreadyIn: false });
+    expect(await recordScan()).toMatchObject({ state: "waiting" });
     expect(await db.checkIn.count({ where: { climberId: id } })).toBe(0);
     // The desk still gets the arrival, ready for staff to check in.
     const [arrival] = await waitingDeskScans();
@@ -371,6 +371,95 @@ describe("recordScan in demo mode", () => {
   });
 
   it("does nothing without a signed-in climber", async () => {
-    expect(await recordScan()).toEqual({ ok: false });
+    expect(await recordScan()).toEqual({ state: "signed_out" });
+  });
+});
+
+// What the climber's phone says about their latest scan (#224): success only
+// once a check-in is saved, what's in the way otherwise, and the desk camera's
+// scans too. The issue number stays out of test names (lint reads "#224" as a color).
+describe("myCheckIn", () => {
+  it("says nothing without a scan or a check-in", async () => {
+    auth.climberId = await member();
+    expect(await myCheckIn()).toEqual({ state: "none" });
+  });
+
+  it("says signed out without a signed-in climber", async () => {
+    expect(await myCheckIn()).toEqual({ state: "signed_out" });
+  });
+
+  it("follows a desk camera scan: blocked, then waiting once the waiver is signed, then checked in", async () => {
+    const id = await member();
+    await db.waiver.deleteMany({ where: { climberId: id } });
+    const { studentId } = await db.climber.findUniqueOrThrow({ where: { id } });
+    expect(await scanBarcode(studentId!)).toEqual({ ok: true });
+    auth.climberId = id;
+    expect(await myCheckIn()).toMatchObject({ state: "blocked", reasons: ["waiver_missing"] });
+    expect(await db.checkIn.count({ where: { climberId: id } })).toBe(0);
+
+    // They sign it: the old reason goes, but they're not in until someone checks them in.
+    await db.waiver.create({
+      data: { gymId, climberId: id, version: "v1", signedByName: "Alex Nguyen", signedAt: NOW },
+    });
+    expect(await myCheckIn()).toMatchObject({ state: "waiting" });
+
+    // Holding the code up again checks them in.
+    expect(await scanBarcode(studentId!)).toEqual({ ok: true });
+    expect(await myCheckIn()).toMatchObject({ state: "checked_in" });
+  });
+
+  it("doesn't use a punch on a blocked scan", async () => {
+    const id = await member();
+    await db.pass.deleteMany({ where: { climberId: id } });
+    await db.waiver.deleteMany({ where: { climberId: id } });
+    await db.pass.create({
+      data: { gymId, climberId: id, kind: "PUNCH", visitsLeft: 2, startsAt: new Date(NOW.getTime() - 1440 * MINUTE) },
+    });
+    auth.climberId = id;
+    expect(await recordScan()).toMatchObject({ state: "blocked", reasons: ["waiver_missing"] });
+    expect((await db.pass.findFirstOrThrow({ where: { climberId: id } })).visitsLeft).toBe(2);
+    expect(await db.checkIn.count({ where: { climberId: id } })).toBe(0);
+  });
+
+  it("accepts a day pass when the membership has ended", async () => {
+    const id = await member();
+    await db.pass.updateMany({
+      where: { climberId: id, kind: "MEMBERSHIP" },
+      data: { expiresAt: new Date(NOW.getTime() - 1440 * MINUTE) },
+    });
+    await db.pass.create({
+      data: { gymId, climberId: id, kind: "DAY", startsAt: new Date(NOW.getTime() - 60 * MINUTE), expiresAt: new Date(NOW.getTime() + 600 * MINUTE) },
+    });
+    auth.climberId = id;
+    expect(await recordScan()).toMatchObject({ state: "checked_in" });
+  });
+
+  it("names an ended membership when there's nothing else", async () => {
+    const id = await member();
+    await db.pass.updateMany({
+      where: { climberId: id, kind: "MEMBERSHIP" },
+      data: { expiresAt: new Date(NOW.getTime() - 1440 * MINUTE) },
+    });
+    auth.climberId = id;
+    expect(await recordScan()).toMatchObject({ state: "blocked", reasons: ["membership_expired"] });
+  });
+
+  it("says when staff cleared the scan without checking them in", async () => {
+    const id = await member();
+    auth.climberId = id;
+    auth.demo = false;
+    expect(await recordScan()).toMatchObject({ state: "waiting" });
+    const scan = await db.qrScan.findFirstOrThrow({ where: { climberId: id } });
+    await finishDeskScan(scan.id, "closed");
+    expect(await myCheckIn()).toEqual({ state: "cleared", scanId: scan.id });
+  });
+
+  it("a retry after a dropped connection doesn't check them in twice", async () => {
+    const id = await member();
+    auth.climberId = id;
+    expect(await recordScan()).toMatchObject({ state: "checked_in" });
+    vi.setSystemTime(new Date(NOW.getTime() + MINUTE));
+    expect(await recordScan()).toMatchObject({ state: "already_in", at: "2:00 p.m." });
+    expect(await db.checkIn.count({ where: { climberId: id } })).toBe(1);
   });
 });

@@ -5,6 +5,7 @@ import { SunIcon } from "@/components/climber/icons";
 import StatusPill from "@/components/ui/StatusPill";
 import ClimberBarcode from "@/features/climbers/components/ClimberBarcode";
 import { getMyMembership, type Membership } from "@/features/climbers/queries";
+import { isOnlinePurchaseEnabled } from "@/features/purchase/queries";
 import ScanButton from "./ScanButton";
 
 // What gets them in today, as the desk sees it: a membership, else a day pass, else a punch card.
@@ -25,8 +26,9 @@ const WAIVER_PILL = {
 
 // The Check in tab: the code the desk scans, big, with who it belongs to and whether they're
 // set to climb. The desk sorts out anything missing when they scan, so nothing here blocks it.
+// Under the code, what happened to their latest scan (ScanButton).
 export default async function CheckInCard() {
-  const membership = await getMyMembership();
+  const [membership, canBuyInApp] = await Promise.all([getMyMembership(), isOnlinePurchaseEnabled()]);
   const pass = passPill(membership);
 
   return (
@@ -60,19 +62,15 @@ export default async function CheckInCard() {
         </div>
       </ClimberCard>
 
+      {/* The result of their latest scan, right under the code (#224). */}
+      <ScanButton canBuyInApp={canBuyInApp} />
+
       <div className="flex items-center gap-3 px-1">
         <Typography component="span" sx={{ color: "text.secondary", display: "flex" }}>
           <SunIcon />
         </Typography>
         <Typography variant="secondary">Turn your screen brightness up if the scanner has trouble reading it.</Typography>
       </div>
-
-      <ScanButton
-        waiverStatus={membership.waiverStatus}
-        membershipStatus={membership.status}
-        hasDayPass={membership.hasDayPass}
-        punchesLeft={membership.punchesLeft}
-      />
     </>
   );
 }

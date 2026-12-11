@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { openTab, pressScan } from "./climber";
+import { openTab, pressScan, scanResult } from "./climber";
 import { arrivalToast, clearArrival } from "./desk-arrivals";
 
 // Losing the connection shows a message where it happened and lets staff or
@@ -34,13 +34,18 @@ test("a scan while the phone is offline says so, and works once back online", as
 
   await phone.context().setOffline(true);
   await pressScan(phone);
-  const dialog = phone.getByRole("dialog");
-  await expect(dialog).toContainText("Couldn't reach the gym", { timeout: 20_000 });
-  await dialog.getByRole("button", { name: "Back to menu" }).click();
+  // A connection problem, not a refusal: the code stays on screen, with Try again (#224).
+  const result = scanResult(phone);
+  await expect(result).toContainText("your scan wasn't sent", { timeout: 20_000 });
+  await expect(result).not.toContainText("Can't check you in yet");
+  await expect(phone.getByRole("img", { name: /Check-in barcode for/ })).toBeVisible();
 
   await phone.context().setOffline(false);
-  await pressScan(phone);
-  await expect(dialog).toContainText("Sent to the desk", { timeout: 20_000 });
+  await result.getByRole("button", { name: "Try again" }).click();
+  // Their membership has ended, so the scan reaches the desk but doesn't check them in.
+  await expect(result).toContainText("Can't check you in yet", { timeout: 20_000 });
+  await expect(result).toContainText("Your membership has ended");
+  await expect(result).not.toContainText("Couldn't reach the gym");
 
   // Deal with the scan so it doesn't show in later tests.
   const desk = await newPage(browser);
@@ -59,7 +64,7 @@ test("a scan while the desk is offline shows once the desk is back online", asyn
 
   await desk.context().setOffline(true);
   await pressScan(phone);
-  await expect(phone.getByRole("dialog")).toContainText("Sent to the desk", { timeout: 20_000 });
+  await expect(scanResult(phone)).toContainText("Can't check you in yet", { timeout: 20_000 });
   await desk.waitForTimeout(6_000); // two failed polls
   await expect(arrivalToast(desk, "Demo Valid-None")).toHaveCount(0);
 
