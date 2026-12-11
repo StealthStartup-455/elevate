@@ -1,0 +1,24 @@
+Indoor climbing stock photographs
+--------------------------------
+Photographer: cottonbro studio / Pexels.
+indoor-climber.jpg:
+https://www.pexels.com/photo/man-climbing-on-wall-6675610/
+climbing-holds.jpg:
+https://www.pexels.com/photo/colorful-climbing-holds-on-a-climbing-wall-6674132/
+Used under the Pexels licence:
+https://www.pexels.com/license/
+These are illustrative stock photographs, not photographs of CARSA or Elevate testers.
+No endorsement by the photographer or pictured people is implied.
+
+iPhone device mockup
+-------------------
+iphone-x-frame.png:
+https://github.com/pixelsign/html5-device-mockups/blob/master/device-mockups/iPhoneX/portrait_black.png
+Distributed under the project's MIT licence, reproduced in device-frame-LICENSE.txt.
+The screen layout follows the device artwork's original viewport coordinates.
+iPhone is a trademark of Apple Inc. No Apple endorsement is implied.
+
+Product screenshots
+-------------------
+walkthrough-*.png: captured from Elevate's hosted demo using demo accounts.
+Screens contain demonstration data, not live gym operations.

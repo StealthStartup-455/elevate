@@ -12,6 +12,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "marketing:theme": "tsx scripts/marketing-theme.ts",
+    "test:marketing": "tsx scripts/marketing-theme.ts --check && playwright test --config playwright.marketing.config.ts",
     "test": "vitest run --exclude \"**/*.db.test.ts\"",
     "test:db": "vitest run db.test",
     "test:e2e": "playwright test",
