@@ -18,4 +18,4 @@
   - `layout.narrow` is unchanged, so the marketing page's generated `docs/theme.css` stays in sync.
 - **Gotchas:** PR #312 (`fix/295-desk-usability-fixes`) also edits `src/app/desk/customers/new/page.tsx` (removes the /join line); whichever merges second needs a small merge. `ClimberTable` is untouched here, so no overlap with #303's PR.
 - **Open follow-ups:** None.
-- **Verification:** see the PR description.
+- **Verification:** `npm run lint` passed. `npm test`: 58 files, 530 passed. `npm run build` passed (second try; the first stops on the Next.js security notice, #283). `npx tsx scripts/marketing-theme.ts --check` passed. Full Playwright: 104 passed, 3 skipped, 10 failed. The same 10 also fail on plain `origin/dev` (f755e6e) against the same local database (calendar seed events, special days, a duplicate seeded "Scott Squires", check-in and waiver-expiry state), so they come from local data, not this change. Screenshots taken at 1440, 1024 and 390px in light and dark for Check-in, Customers, POS, Waivers and Calendar, and 1440px for New customer.
