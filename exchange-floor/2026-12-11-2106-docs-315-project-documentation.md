@@ -2,7 +2,7 @@
 
 - **Developer:** @guerrerj
 - **AI tool / model:** Claude Code (claude-opus-5-5)
-- **Issue / PR:** StealthStartup-455/elevate#315 / PR to follow
+- **Issue / PR:** StealthStartup-455/elevate#315 / #317
 - **Branch:** `docs/315-project-documentation`
 - **What the agent did:**
   - Added `documentation/`: an index, `architecture.md`, `routes.md`, `logs.md`, `business.md`, 12 decision records (6 technical, 6 business) and a meeting template, in answer to milestone feedback that the repo had no common place for architecture, routes, logs, or business and technical decisions.
