@@ -23,6 +23,8 @@ const SAME_BARCODE_MS = 8000;
 
 export default function DeskCamera() {
   const [paused, setPaused] = useState(false);
+  // No camera, or no permission: the scanner says it's off, not on (#293 review).
+  const [cameraOff, setCameraOff] = useState(false);
   const dialogOpen = useOtherDeskDialogOpen();
   const handled = useRef(new Map<string, number>());
 
@@ -46,25 +48,36 @@ export default function DeskCamera() {
   const running = !paused && !dialogOpen;
   return (
     // Always as tall as the preview, so pausing (a desk dialog or dropdown
-    // opening) or "Camera off" never changes the nav's height and shifts the
+    // opening) or "Scanner off" never changes the nav's height and shifts the
     // page under the pointer.
     <Box role="region" aria-label="Barcode scanner" className="flex min-h-12 flex-wrap items-center gap-2">
       {running ? (
         <BarcodeCamera
           compact
           onRead={read}
-          renderError={() => (
-            <span className="flex items-center gap-1">
-              <Typography variant="secondary">Camera off</Typography>
-              <HelpTip label="Why the camera is off" title="Allow camera access for this site to scan barcodes." />
-            </span>
-          )}
+          onError={() => setCameraOff(true)}
+          renderError={() => null}
         />
       ) : (
         <Box className="aspect-4/3 w-16" sx={{ bgcolor: "action.hover", borderRadius: 2 }} />
       )}
-      <Typography variant="secondary">{running ? "Scanner on" : paused ? "Scanner paused" : "Scanner waiting"}</Typography>
-      <Button size="small" variant="outlined" onClick={() => setPaused((p) => !p)}>
+      {running && cameraOff ? (
+        <span className="flex items-center gap-1">
+          <Typography variant="secondary">Scanner off</Typography>
+          <HelpTip label="Why the scanner is off" title="No camera, or camera access isn't allowed for this site." />
+        </span>
+      ) : (
+        <Typography variant="secondary">{running ? "Scanner on" : paused ? "Scanner paused" : "Scanner waiting"}</Typography>
+      )}
+      <Button
+        size="small"
+        variant="outlined"
+        onClick={() => {
+          // Resuming tries the camera again.
+          setCameraOff(false);
+          setPaused((p) => !p);
+        }}
+      >
         {paused ? "Resume" : "Pause"}
       </Button>
     </Box>

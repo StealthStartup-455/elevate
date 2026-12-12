@@ -164,6 +164,7 @@ test("the desk has a scanner on every page, and says so when there is no camera 
     const scanner = page.getByRole("navigation").getByRole("region", { name: "Barcode scanner" });
     await expect(scanner).toBeVisible();
     // The test browser has no camera.
-    await expect(scanner).toContainText("Camera off");
+    await expect(scanner).toContainText("Scanner off");
+    await expect(scanner).not.toContainText("Scanner on");
   }
 });

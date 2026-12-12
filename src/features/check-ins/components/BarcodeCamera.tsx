@@ -30,11 +30,14 @@ function savedFacing(): Facing {
 export default function BarcodeCamera({
   onRead,
   renderError,
+  onError,
   compact = false,
 }: {
   onRead: (text: string) => void;
   /** What to show when the camera can't open. Default: a warning alert. */
   renderError?: (message: string) => ReactNode;
+  /** Called when the camera can't open (no camera, or no permission). */
+  onError?: () => void;
   /** A small preview with the camera switch beside it, for the desk's nav bar (#293). */
   compact?: boolean;
 }) {
@@ -44,8 +47,10 @@ export default function BarcodeCamera({
   const [facing, setFacing] = useState<Facing>(savedFacing);
   // Always the latest callback, without restarting the camera when it changes.
   const latest = useRef(onRead);
+  const latestError = useRef(onError);
   useEffect(() => {
     latest.current = onRead;
+    latestError.current = onError;
   });
 
   useEffect(() => {
@@ -79,7 +84,10 @@ export default function BarcodeCamera({
         if (cancelled) controls.stop();
         else stop = () => controls.stop();
       } catch {
-        if (!cancelled) setError("Couldn't open the camera. Allow camera access for this site, or search below.");
+        if (!cancelled) {
+          setError("Couldn't open the camera. Allow camera access for this site, or search below.");
+          latestError.current?.();
+        }
       }
     })();
     return () => {
