@@ -121,5 +121,5 @@ test("Enter in Find climber opens the top match, never one from an earlier searc
   releaseSearch();
   await expect(page.getByRole("option", { name: /Agam Kamran/ })).toBeVisible();
   await search.press("Enter");
-  await expect(page.getByRole("heading", { name: "Kamran, Agam", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Agam Kamran", level: 2, exact: true })).toBeVisible();
 });
