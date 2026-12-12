@@ -158,14 +158,24 @@ export interface TextStyle {
   uppercase?: boolean;
 }
 
+// Sized for a laptop at arm's length (#96): body 14px and secondary 13px, up from 13 and 12.
+// Line heights land on whole pixels: body 20, secondary 18, page title 28.
 export const textStyles = {
-  pageTitle: { size: 20, lineHeight: 1.2, weight: 700, head: true },
-  cardTitle: { size: 14, lineHeight: 1.3, weight: 600, head: true },
-  kpi: { size: 24, lineHeight: 1.1, weight: 600, head: true },
-  body: { size: 13, lineHeight: 1.5, weight: 400 },
-  secondary: { size: 12, lineHeight: 1.4, weight: 400, muted: true },
-  label: { size: 11, lineHeight: 1.3, weight: 600, muted: true, uppercase: true },
+  pageTitle: { size: 24, lineHeight: 28 / 24, weight: 700, head: true },
+  cardTitle: { size: 16, lineHeight: 20 / 16, weight: 600, head: true },
+  kpi: { size: 28, lineHeight: 32 / 28, weight: 600, head: true },
+  body: { size: 14, lineHeight: 20 / 14, weight: 400 },
+  secondary: { size: 13, lineHeight: 18 / 13, weight: 400, muted: true },
+  label: { size: 12, lineHeight: 16 / 12, weight: 600, muted: true, uppercase: true },
 } as const satisfies Record<string, TextStyle>;
+
+// Text inside controls follows the scale: buttons, fields, menus, tabs and table cells
+// use `md`; small buttons, chips, segmented controls and tooltips use `sm`.
+export const controlText = {
+  sm: textStyles.secondary.size,
+  md: textStyles.body.size,
+  lg: 15, // size="large" buttons
+} as const;
 
 export type TextStyleName = keyof typeof textStyles;
 
@@ -178,6 +188,7 @@ export const spacingUnit = 4;
 
 export const space = {
   page: 16, // page margin (p-4)
+  section: 16, // between a page's header and each section below it (PageFrame, gap-4)
   cardGap: 12, // gap between cards (gap-3)
   cardPadding: 12, // padding inside cards (p-3)
   stack: 8, // gap between items inside a card (gap-2)
@@ -191,7 +202,8 @@ export const controlHeight = { sm: 24, md: 28, lg: 40 } as const;
 
 export const layout = {
   sidebarWidth: 196,
-  narrow: 560, // single-column pages: forms, member dashboard
+  page: 1280, // widest a page's content gets (PageFrame width="wide"); centred beyond it
+  narrow: 560, // single-column pages: forms, one record, member dashboard
 } as const;
 
 // ---------------------------------------------------------------------------

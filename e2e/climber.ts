@@ -12,6 +12,12 @@ export async function openTab(page: Page, name: "Home" | "Check in" | "Membershi
   );
 }
 
+// What the Check in tab says about the latest scan (#224): waiting for staff,
+// what's in the way, or checked in. Not a dialog: the code stays on screen.
+export function scanResult(phone: Page) {
+  return phone.getByRole("status", { name: "Check-in result" });
+}
+
 export async function pressScan(phone: Page) {
   if (!new URL(phone.url()).pathname.startsWith("/me/check-in")) await openTab(phone, "Check in");
   await phone.getByRole("button", { name: "Simulate scan" }).click();
@@ -24,7 +30,10 @@ export async function signUpDemoCustomer(
     lastName,
     phone,
     dateOfBirth,
-  }: { firstName: string; lastName: string; phone: string; dateOfBirth: string },
+    // Join the demo gym right after signing up, as a real customer would.
+    // Set false to leave them on Explore, not yet joined to any gym (#301).
+    join = true,
+  }: { firstName: string; lastName: string; phone: string; dateOfBirth: string; join?: boolean },
 ) {
   await page.goto("/signup");
   const main = page.getByRole("main");
@@ -37,6 +46,7 @@ export async function signUpDemoCustomer(
   await main.getByLabel("Password").fill("test-password");
   await main.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/me\/explore$/);
+  if (!join) return;
   await page.getByRole("button", { name: "Elevate Demo Gym" }).click();
   await expect(page).toHaveURL(/\/me\/register$/, { timeout: 15_000 });
 }

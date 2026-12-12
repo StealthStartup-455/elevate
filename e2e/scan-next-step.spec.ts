@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { pressScan, signUpDemoCustomer } from "./climber";
+import { pressScan, scanResult, signUpDemoCustomer } from "./climber";
 import { arrivalToast, expectNotWaiting, openArrival } from "./desk-arrivals";
 import { signWaiverForm } from "./sign-waiver";
 
@@ -37,10 +37,12 @@ test("a new climber with no waiver or membership scans in, and the desk fixes bo
   await phone.goto("/me");
 
   await pressScan(phone);
-  const phoneDialog = phone.getByRole("dialog");
-  await expect(phoneDialog).toContainText("Sent to the desk", { timeout: 10_000 });
-  await expect(phoneDialog).toContainText("They'll help you sign a waiver.");
-  await expect(phoneDialog).toContainText("They'll help you with a day pass or membership.");
+  // The phone says it isn't checked in, why, and what to do (#224).
+  const result = scanResult(phone);
+  await expect(result).toContainText("Can't check you in yet", { timeout: 10_000 });
+  await expect(result).toContainText("You haven't signed a waiver yet.");
+  await expect(result).toContainText("You don't have a membership, day pass or punch card.");
+  await expect(result.getByRole("link", { name: "Sign the waiver" })).toBeVisible();
 
   const name = `Jesse Scan${unique}`;
   const toast = arrivalToast(desk, name);
@@ -56,9 +58,11 @@ test("a new climber with no waiver or membership scans in, and the desk fixes bo
   await signWaiverForm(desk);
   await expect(desk.getByText("Waiver signed", { exact: true })).toBeVisible();
 
-  // They scan again (the first sent-to-desk message is still open), and now only the pass is left.
+  // They scan again, and now only the pass is left. The phone drops the waiver reason.
   await phone.goto("/me/check-in");
   await pressScan(phone);
+  await expect(result).not.toContainText("You haven't signed a waiver yet.", { timeout: 20_000 });
+  await expect(result).toContainText("You don't have a membership, day pass or punch card.");
   await expect(toast).toContainText("Next: give a day pass, or sell a membership.", { timeout: 20_000 });
   await expect(toast).not.toContainText("No waiver signed");
 
@@ -71,6 +75,9 @@ test("a new climber with no waiver or membership scans in, and the desk fixes bo
   await dialog.getByRole("button", { name: "Give free day pass" }).click();
   await dialog.getByRole("button", { name: "Manually check in" }).click();
   await expect(dialog).toContainText("is checked in");
+  // Their phone hears it without another scan, and the error is gone.
+  await expect(result).toContainText("You're checked in", { timeout: 20_000 });
+  await expect(result).not.toContainText("Can't check you in yet");
   await dialog.getByRole("button", { name: "Done" }).click();
   await expectNotWaiting(desk, name);
 });

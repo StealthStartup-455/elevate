@@ -1,5 +1,6 @@
 import Alert from "@mui/material/Alert";
 import Typography from "@mui/material/Typography";
+import PageFrame from "@/components/ui/PageFrame";
 import { Suspense } from "react";
 import { isDemoMode } from "@/features/auth/demo-mode";
 import MetricsDashboard from "@/features/metrics/components/MetricsDashboard";
@@ -9,12 +10,11 @@ import { getValuePropMetrics } from "@/features/metrics/queries";
 // (#251). Managers and owners only; the query checks the role next to the data.
 export default function MetricsPage() {
   return (
-    <div className="flex flex-col gap-3">
-      <Typography variant="pageTitle">Metrics</Typography>
+    <PageFrame title="Metrics">
       <Suspense fallback={<Typography variant="body">Loading the metrics...</Typography>}>
         <Metrics />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 

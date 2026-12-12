@@ -1,5 +1,6 @@
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
+import PageFrame from "@/components/ui/PageFrame";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -13,12 +14,11 @@ import { getGymById } from "@/lib/gym";
 // the climber's own page; this one only opens waivers from the staff member's gym.
 export default function DeskWaiverPage({ params }: PageProps<"/desk/waivers/[waiverId]">) {
   return (
-    <div className="mx-auto flex w-full max-w-narrow flex-col gap-3">
-      <Typography variant="pageTitle">Signed waiver</Typography>
+    <PageFrame width="narrow" title="Signed waiver">
       <Suspense fallback={<Typography variant="secondary">Loading waiver…</Typography>}>
         <DeskWaiver params={params} />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 

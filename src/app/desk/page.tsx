@@ -4,6 +4,7 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
+import PageFrame from "@/components/ui/PageFrame";
 import { formatWindow } from "@/features/analytics/busyness";
 import AutoRefresh from "@/features/analytics/components/AutoRefresh";
 import BusynessHeatMap from "@/features/analytics/components/BusynessHeatMap";
@@ -12,10 +13,12 @@ import { formatTime } from "@/features/analytics/components/format";
 import { DESK_BUSYNESS_REFRESH_MS } from "@/features/analytics/config";
 import { getFrontDeskBusyness } from "@/features/analytics/queries";
 import { getStaffContext } from "@/features/auth/staff";
+import { waitingDeskScans } from "@/features/check-ins/actions";
+import { arrivalRows } from "@/features/check-ins/arrival-rows";
 import BusyTimesDialog from "@/features/check-ins/components/BusyTimesDialog";
 import ClimberPanelProvider, { ClimberPanelArea, ClimberPanelSync } from "@/features/check-ins/components/ClimberPanel";
 import DayNav from "@/features/check-ins/components/DayNav";
-import DeskDayTable, { type DeskTableRow } from "@/features/check-ins/components/DeskDayTable";
+import DeskDayTable, { type DeskArrivalRow, type DeskTableRow } from "@/features/check-ins/components/DeskDayTable";
 import FindClimber from "@/features/check-ins/components/FindClimber";
 import HourlyBars from "@/features/check-ins/components/HourlyBars";
 import { deskHref, gymHour } from "@/features/check-ins/day";
@@ -27,7 +30,9 @@ import { formatDate } from "@/features/climbers/format";
 // The front desk's Check-in page (#168): the day's check-ins from the
 // database, with busyness in the header. ?date=YYYY-MM-DD&page=N hold the
 // state; bad values show today and page 1 (getDeskDay). QR scans show as toasts from
-// the desk layout (DeskArrivals), on this page and every other.
+// the desk layout (DeskArrivals), on this page and every other. Scanned
+// climbers who aren't checked in yet also get a row at the top of today's
+// list, red while something stops them (#221, arrival-rows.ts).
 //
 // The title and toolbar don't wait for data, so they show at once; the day's
 // navigation, busyness and table stream in as their data arrives.
@@ -57,20 +62,20 @@ const checkIns = (n: number) => `${n} check-in${n === 1 ? "" : "s"}`;
 export default function DeskPage({ searchParams }: PageProps<"/desk">) {
   return (
     <ClimberPanelProvider>
-      <div className="flex flex-col gap-3">
-        <AutoRefresh intervalMs={DESK_BUSYNESS_REFRESH_MS} />
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Typography variant="pageTitle">Check-in</Typography>
-            <Suspense fallback={null}>
-              <DayPicker searchParams={searchParams} />
-            </Suspense>
-          </div>
+      <PageFrame
+        title="Check-in"
+        beside={
+          <Suspense fallback={null}>
+            <DayPicker searchParams={searchParams} />
+          </Suspense>
+        }
+        actions={
           <Suspense fallback={null}>
             <Busyness searchParams={searchParams} />
           </Suspense>
-        </div>
+        }
+      >
+        <AutoRefresh intervalMs={DESK_BUSYNESS_REFRESH_MS} />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <FindClimber />
@@ -100,7 +105,7 @@ export default function DeskPage({ searchParams }: PageProps<"/desk">) {
             <DayTable searchParams={searchParams} />
           </Suspense>
         </ClimberPanelArea>
-      </div>
+      </PageFrame>
     </ClimberPanelProvider>
   );
 }
@@ -157,6 +162,15 @@ async function DayTable({ searchParams }: { searchParams: SearchParams }) {
     labels: r.labels,
   }));
   const count = checkIns(desk.total);
+  // Scanned climbers who aren't checked in, red when something stops them
+  // (#221), above today's first page. Not check-ins, so not in the count.
+  const arrivals: DeskArrivalRow[] =
+    desk.day === desk.today && desk.page === 1
+      ? arrivalRows(await waitingDeskScans()).map((a) => ({
+          ...a,
+          time: formatTime(new Date(a.scannedAt), desk.timeZone),
+        }))
+      : [];
 
   return (
     <>
@@ -166,6 +180,7 @@ async function DayTable({ searchParams }: { searchParams: SearchParams }) {
       <DeskDayTable
         title={desk.day === desk.today ? `${count} today` : `${count} on ${formatDate(desk.day, true)}`}
         rows={rows}
+        arrivals={arrivals}
         paging={{
           range: desk.total === 0 ? "0 of 0" : `${first + 1}–${first + rows.length} of ${desk.total}`,
           page: desk.page,

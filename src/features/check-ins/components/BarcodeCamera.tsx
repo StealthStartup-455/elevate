@@ -30,10 +30,16 @@ function savedFacing(): Facing {
 export default function BarcodeCamera({
   onRead,
   renderError,
+  onError,
+  compact = false,
 }: {
   onRead: (text: string) => void;
   /** What to show when the camera can't open. Default: a warning alert. */
   renderError?: (message: string) => ReactNode;
+  /** Called when the camera can't open (no camera, or no permission). */
+  onError?: () => void;
+  /** A small preview with the camera switch beside it, for the desk's nav bar (#293). */
+  compact?: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +47,10 @@ export default function BarcodeCamera({
   const [facing, setFacing] = useState<Facing>(savedFacing);
   // Always the latest callback, without restarting the camera when it changes.
   const latest = useRef(onRead);
+  const latestError = useRef(onError);
   useEffect(() => {
     latest.current = onRead;
+    latestError.current = onError;
   });
 
   useEffect(() => {
@@ -76,7 +84,10 @@ export default function BarcodeCamera({
         if (cancelled) controls.stop();
         else stop = () => controls.stop();
       } catch {
-        if (!cancelled) setError("Couldn't open the camera. Allow camera access for this site, or search below.");
+        if (!cancelled) {
+          setError("Couldn't open the camera. Allow camera access for this site, or search below.");
+          latestError.current?.();
+        }
       }
     })();
     return () => {
@@ -86,34 +97,35 @@ export default function BarcodeCamera({
   }, [facing]);
 
   if (error) return renderError ? renderError(error) : <Alert severity="warning">{error}</Alert>;
+  const switchCamera = (
+    <Button
+      size="small"
+      variant="outlined"
+      onClick={() => {
+        const next: Facing = facing === "user" ? "environment" : "user";
+        try {
+          localStorage.setItem(FACING_KEY, next);
+        } catch {
+          // Storage blocked: it just starts on the back camera next time.
+        }
+        setFacing(next);
+      }}
+    >
+      {facing === "user" ? "Use back camera" : "Use front camera"}
+    </Button>
+  );
   return (
-    <>
+    <div className={compact ? "flex items-center gap-2" : undefined}>
       <Box
         component="video"
         ref={video}
         muted
         playsInline
         aria-label="Camera"
-        className="aspect-4/3 w-full object-cover"
+        className={compact ? "aspect-4/3 w-16 object-cover" : "aspect-4/3 w-full object-cover"}
         sx={{ bgcolor: "common.black", borderRadius: 2 }}
       />
-      <div className="mt-2 flex justify-end">
-        <Button
-          size="small"
-          variant="outlined"
-          onClick={() => {
-            const next: Facing = facing === "user" ? "environment" : "user";
-            try {
-              localStorage.setItem(FACING_KEY, next);
-            } catch {
-              // Storage blocked: it just starts on the back camera next time.
-            }
-            setFacing(next);
-          }}
-        >
-          {facing === "user" ? "Use back camera" : "Use front camera"}
-        </Button>
-      </div>
-    </>
+      {compact ? switchCamera : <div className="mt-2 flex justify-end">{switchCamera}</div>}
+    </div>
   );
 }

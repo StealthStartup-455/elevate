@@ -117,6 +117,15 @@ function toClimber(
 }
 
 /**
+ * Whether this climber has chosen a gym, rather than still being a demo
+ * sign-up on its way to Explore (#301).
+ */
+export async function hasJoinedGym(id: string): Promise<boolean> {
+  const climber = await db.climber.findUnique({ where: { id }, select: { onboardingComplete: true } });
+  return climber?.onboardingComplete ?? false;
+}
+
+/**
  * The signed-in climber's membership. Reads the session (features/auth);
  * with nobody signed in, the person is sent to the log in page, so /me is only
  * ever someone's own account.

@@ -95,6 +95,8 @@ the steps you took, and any error message with the project team.
 
 Product website: https://elevate-gym-crm.vercel.app/
 
+**Documentation:** [documentation/](documentation/README.md) has the architecture, every route, every log event, the business on one page and the decisions behind it. `docs/` is the product website, not documentation.
+
 The instructions below are for developers who want to install
 and run Elevate locally.
 

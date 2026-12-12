@@ -1,4 +1,5 @@
 import Typography from "@mui/material/Typography";
+import PageFrame from "@/components/ui/PageFrame";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -12,12 +13,11 @@ import { nextVersion } from "@/features/waivers/wording";
 // the current version, and publishing adds the next one.
 export default function EditWaiverPage() {
   return (
-    <div className="mx-auto flex w-full max-w-narrow flex-col gap-3">
-      <Typography variant="pageTitle">Edit the waiver</Typography>
+    <PageFrame width="narrow" title="Edit the waiver">
       <Suspense fallback={<Typography variant="secondary">Loading waiver…</Typography>}>
         <Editor />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 

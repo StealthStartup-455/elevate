@@ -49,6 +49,8 @@ test("the climber table's Edit link opens the form", async ({ page }) => {
   await addClimber(page, last);
 
   await page.goto("/desk/customers");
+  // The list shows 25 a page (#303); search to bring the new climber up.
+  await page.getByRole("searchbox", { name: "Search name or phone" }).fill(`Robin ${last}`);
   await page.getByRole("link", { name: `Edit Robin ${last}` }).click();
   await expect(page).toHaveURL(/\?edit=1/);
   await expect(page.getByRole("textbox", { name: "First name" })).toHaveValue("Robin");

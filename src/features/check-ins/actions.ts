@@ -23,9 +23,10 @@ import { getGymById } from "@/lib/gym";
 import { logEvent, logWarning } from "@/lib/log";
 import { timed } from "@/lib/timing";
 import type { MembershipStatus, WaiverStatus } from "@/features/climbers/types";
+import { climberCheckIn, type ClimberCheckIn } from "./climber-result";
 import { startOfGymDay } from "./day";
 import { isDemoEmployeeCheckIn } from "./demo-examples";
-import { finishScan, hasWaitingScan, saveScan, waitingScans } from "./scan-store";
+import { finishScan, hasWaitingScan, SCAN_TTL_MS, saveScan, waitingScans } from "./scan-store";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,24 +79,62 @@ async function getGymForClimberId(climberId: string): Promise<string | null> {
 // check them in and use a punch (PR #277 review). Real gyms check in
 // automatically from the desk camera (ManualCheckIn), and later from the
 // desk's own scanner (#38).
-export async function recordScan(): Promise<{ ok: boolean; checkedIn?: boolean; alreadyIn?: boolean }> {
+//
+// Returns what the phone should say (#224): checked in only once a check-in
+// is saved; otherwise waiting for staff, or what's in the way.
+export async function recordScan(): Promise<ClimberCheckIn> {
   // The signed-in climber (demo cookie or their own login), so no further
   // access check is needed.
   const climberId = await getSessionClimberId();
-  if (!climberId) return { ok: false };
+  if (!climberId) return { state: "signed_out" };
   const gymId = await getGymForClimberId(climberId);
-  if (!gymId) return { ok: false };
+  if (!gymId) return { state: "signed_out" };
   await saveScan(gymId, climberId);
   logEvent("scan_saved", { gymId, climberId });
   // Saved after the scan, so the desk can tell this check-in from an earlier
   // one (a repeat scan).
-  if (!isDemoMode()) return { ok: true, checkedIn: false, alreadyIn: false };
-  const checkIn = await saveCheckIn(gymId, climberId, { method: "QR", finishScans: false });
-  return {
-    ok: true,
-    checkedIn: checkIn.ok,
-    alreadyIn: !checkIn.ok && checkIn.reason === "already_checked_in",
-  };
+  if (isDemoMode()) await saveCheckIn(gymId, climberId, { method: "QR", finishScans: false });
+  return climberCheckInFor(gymId, climberId);
+}
+
+// The climber's phone asks this every few seconds on the Check in tab (#224),
+// so it hears what happened to a scan it didn't send itself: the desk camera
+// reading the barcode on their screen, or staff checking them in or clearing
+// the arrival. Only ever about the signed-in climber.
+export async function myCheckIn(): Promise<ClimberCheckIn> {
+  const climberId = await getSessionClimberId();
+  if (!climberId) return { state: "signed_out" };
+  const gymId = await getGymForClimberId(climberId);
+  if (!gymId) return { state: "signed_out" };
+  return climberCheckInFor(gymId, climberId);
+}
+
+async function climberCheckInFor(gymId: string, climberId: string): Promise<ClimberCheckIn> {
+  const gym = await getGymById(gymId);
+  if (!gym) return { state: "signed_out" };
+  const now = new Date();
+  const [scan, checkIn] = await Promise.all([
+    // Their newest scan that hasn't expired, dealt with or not.
+    db.qrScan.findFirst({
+      where: { gymId, climberId, scannedAt: { gt: new Date(now.getTime() - SCAN_TTL_MS) } },
+      orderBy: { scannedAt: "desc" },
+      select: { id: true, scannedAt: true, takenAt: true },
+    }),
+    // A check-in that still counts: saveCheckIn refuses another for this long.
+    db.checkIn.findFirst({
+      where: { gymId, climberId, checkedInAt: { gt: new Date(now.getTime() - ACTIVE_WINDOW_MINUTES * 60_000) } },
+      orderBy: { checkedInAt: "desc" },
+      select: { checkedInAt: true },
+    }),
+  ]);
+  // Their waiver and passes only matter for a scan that didn't check them in.
+  const climber = scan && !checkIn ? (await getClimberStatuses(gym, [climberId], now)).get(climberId) : undefined;
+  if (scan && !checkIn && !climber) return { state: "signed_out" };
+  return climberCheckIn({
+    scan: scan ?? undefined,
+    checkIn: checkIn ? { at: checkIn.checkedInAt, label: formatTime(checkIn.checkedInAt, gym.timeZone) } : undefined,
+    status: climber ?? { waiverStatus: "valid", membershipStatus: "active", hasDayPass: false, punchesLeft: 0 },
+  });
 }
 
 export type BarcodeScan =

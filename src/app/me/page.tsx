@@ -1,14 +1,12 @@
 import Typography from "@mui/material/Typography";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import LinkArrow from "@/components/ui/LinkArrow";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { VersionLink } from "@/components/ui/AppVersion";
+import ExploreInvite from "@/components/climber/ExploreInvite";
 import CustomerBusyness from "@/features/analytics/components/CustomerBusyness";
 import { getSessionClimberId } from "@/features/auth/queries";
 import ReadyToClimb from "@/features/climbers/components/ReadyToClimb";
-import { getMyMembership } from "@/features/climbers/queries";
+import { getMyMembership, hasJoinedGym } from "@/features/climbers/queries";
 import EventBanner from "@/features/events/components/EventBanner";
 import SetChanges from "@/features/events/components/SetChanges";
 
@@ -26,16 +24,22 @@ async function HomeContent() {
   // Membership data reaches Prisma timestamps, so this must run after a real
   // request rather than during the cache-component prerender.
   await connection();
-  if (!(await getSessionClimberId())) {
+  const climberId = await getSessionClimberId();
+  if (!climberId) {
     return (
       <>
         <Typography variant="pageTitle">Welcome to Elevate</Typography>
-        <Card>
-          <CardContent className="flex flex-col items-start gap-2">
-            <Typography variant="body">Find a gym whenever you&apos;re ready to start climbing.</Typography>
-            <LinkArrow href="/me/explore">Explore gyms</LinkArrow>
-          </CardContent>
-        </Card>
+        <ExploreInvite message="Find a gym whenever you're ready to start climbing." />
+      </>
+    );
+  }
+  // Signed in, but still a demo sign-up that hasn't joined a gym yet (#301):
+  // don't show them a gym's events, busyness and hours as if they belonged.
+  if (!(await hasJoinedGym(climberId))) {
+    return (
+      <>
+        <Typography variant="pageTitle">Welcome to Elevate</Typography>
+        <ExploreInvite message="Join a gym to see its events, busyness and hours." />
       </>
     );
   }

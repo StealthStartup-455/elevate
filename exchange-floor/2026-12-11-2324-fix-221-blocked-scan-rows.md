@@ -1,0 +1,21 @@
+# 2026-12-11 23:24 UTC: Blocked scans get a red row in the desk's Check-in list
+
+- **Developer:** @zack122
+- **AI tool / model:** Claude Code (claude-opus-5-5)
+- **Issue / PR:** StealthStartup-455/elevate#221 / PR to follow
+- **Branch:** `fix/221-blocked-scan-rows`
+- **What the agent did:**
+  - New pure `check-ins/arrival-rows.ts`: `arrivalRows(waitingDeskScans())` turns waiting scans into rows: one per climber (newest scan), newest first, leaving out anyone already checked in. `blocked` and the reasons come from `scanResult` (`scan-toast.ts`), so the day pass / punch card rules are the same as the toasts and `saveCheckIn`.
+  - The Check-in page (today, page 1) passes them to `DeskDayTable`, which shows them above the visits. Blocked: `error.soft` background, a 4px `error.main` stripe on the left (8px when their panel is open), ✕ **Can't check in**, the reasons and the next step, and **Resolve** (opens the climber panel). Once sorted: not red, ✓ **Ready to check in** and **Check in**, until staff check them in or clear the arrival.
+  - `DeskArrivals` refreshes the Check-in page when the waiting scans change (new, resolved or cleared), not only when a scan checked someone in.
+- **Files touched:** `src/features/check-ins/{arrival-rows.ts,arrival-rows.test.ts,README.md,components/DeskDayTable.tsx,components/DeskArrivals.tsx}`, `src/app/desk/page.tsx`, `e2e/blocked-arrival-row.spec.ts`.
+- **Decisions and why:**
+  - Rows come from `QrScan`, never `CheckIn`: a blocked arrival isn't a visit, so the count, busyness and punches don't change, and no failed-attempt history is stored (the issue rules that out).
+  - Reasons are worked out on every render, so a signed waiver or a sold pass clears the red without anything stored.
+  - A resolved arrival stays as a neutral "Ready to check in" row rather than vanishing, so staff still see who's waiting.
+  - Only on today's first page: that's where the newest rows are; other pages and days are history.
+  - Selected rows keep the red background (the theme's selected colour is overridden on these rows).
+  - Unknown or unreadable barcodes are unchanged: a red "Can't scan" toast, never a row.
+- **Gotchas:** The axe tests fail on the arrival toasts' avatars (colour contrast) when scans are left waiting in the database, on `dev` too. Clear leftover `QrScan` rows before running `accessibility.spec.ts` locally. The new e2e test checks the climber in at the end so it leaves nothing waiting.
+- **Open follow-ups:** The toast avatar contrast above. Open PR #321 (#293) also edits the desk layout, not these files.
+- **Verification:** On `dev` f755e6e. `npm run lint` clean; `npx tsc --noEmit` clean; `npm test` 536 passed, 2 todo (6 new); `npm run test:db` 194 passed; `npm run build` passes. Playwright on a seeded local DB: blocked-arrival-row (new), scan-next-step, desk-checkin, scan-delivery, accessibility, desk-climber-panel, manual-check-in: 43 passed after clearing leftover scans from manual testing. Checked the red rows, and a selected one with the panel open, at 1280px in light and dark.
