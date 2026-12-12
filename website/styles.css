@@ -311,53 +311,21 @@ nav a:hover {
   margin-bottom: calc(var(--space) * 8);
 }
 
-.quote-grid, .feature-grid {
+.feedback-grid, .feature-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--card-gap);
   width: 100%;
 }
 
-.quote-grid {
+.feedback-grid {
   margin-top: calc(var(--space) * 8);
 }
 
-.quote-grid .card {
+.feedback-grid .card {
   padding: calc(var(--space) * 7);
   border-top: var(--space) solid var(--action-main);
   background: var(--surface);
-}
-
-.testimonial {
-  display: flex;
-  flex-direction: column;
-  gap: var(--card-gap);
-}
-
-.testimonial-mark {
-  width: calc(var(--space) * 10);
-  height: calc(var(--space) * 10);
-  fill: var(--action-main);
-}
-
-.testimonial blockquote {
-  margin: 0 0 var(--card-gap);
-  font-style: italic;
-}
-
-.testimonial figcaption {
-  display: grid;
-  gap: var(--space);
-  margin-top: auto;
-  padding-top: var(--page-margin);
-  border-top: 1px solid var(--line);
-}
-
-.testimonial figcaption strong {
-  color: var(--text);
-  font-size: var(--body-size);
-  font-weight: var(--cardTitle-weight);
-  line-height: var(--body-line-height);
 }
 
 .gym-photos {
@@ -968,7 +936,7 @@ details p {
     font-size: var(--pageTitle-size);
   }
 
-  .quote-grid, .feature-grid, .story-screens, .phone-walkthrough, .pricing-grid {
+  .feedback-grid, .feature-grid, .story-screens, .phone-walkthrough, .pricing-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -987,7 +955,7 @@ details p {
     flex-direction: column;
   }
 
-  .flow-card, .quote-grid .card, .feature-grid .card {
+  .flow-card, .feedback-grid .card, .feature-grid .card {
     padding: var(--card-padding);
   }
 
