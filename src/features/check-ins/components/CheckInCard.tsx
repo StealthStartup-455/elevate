@@ -1,10 +1,12 @@
 import Typography from "@mui/material/Typography";
 import ClimberCard from "@/components/climber/ClimberCard";
 import ClimberLink from "@/components/climber/ClimberLink";
+import ExploreInvite from "@/components/climber/ExploreInvite";
 import { SunIcon } from "@/components/climber/icons";
 import StatusPill from "@/components/ui/StatusPill";
+import { getSessionClimberId } from "@/features/auth/queries";
 import ClimberBarcode from "@/features/climbers/components/ClimberBarcode";
-import { getMyMembership, type Membership } from "@/features/climbers/queries";
+import { getMyMembership, hasJoinedGym, type Membership } from "@/features/climbers/queries";
 import { isOnlinePurchaseEnabled } from "@/features/purchase/queries";
 import ScanButton from "./ScanButton";
 
@@ -28,6 +30,14 @@ const WAIVER_PILL = {
 // set to climb. The desk sorts out anything missing when they scan, so nothing here blocks it.
 // Under the code, what happened to their latest scan (ScanButton).
 export default async function CheckInCard() {
+  // Signed in, but still a demo sign-up that hasn't joined a gym yet (#301):
+  // there's no code to show, so don't claim "No membership / No waiver" at a
+  // gym they don't belong to.
+  const climberId = await getSessionClimberId();
+  if (climberId && !(await hasJoinedGym(climberId))) {
+    return <ExploreInvite message="Join a gym to get your check-in code." />;
+  }
+
   const [membership, canBuyInApp] = await Promise.all([getMyMembership(), isOnlinePurchaseEnabled()]);
   const pass = passPill(membership);
 
