@@ -13,22 +13,24 @@ async function logInAsDesk(page: Page) {
 test("customers page through 25 at a time and keep the page in the URL", async ({ page }) => {
   await logInAsDesk(page);
   await page.goto("/desk/customers");
+  // Scoped to <main>: while a page streams in, a second copy can sit outside it.
+  const main = page.getByRole("main");
 
-  const table = page.getByRole("table", { name: "Customers" });
+  const table = main.getByRole("table", { name: "Customers" });
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(25);
-  await expect(page.getByText(/^1–25 of \d+$/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Previous page" })).toBeDisabled();
+  await expect(main.getByText(/^1–25 of \d+$/)).toBeVisible();
+  await expect(main.getByRole("button", { name: "Previous page" })).toBeDisabled();
 
   const firstOnPage1 = await rows.first().textContent();
-  await page.getByRole("button", { name: "Next page" }).click();
+  await main.getByRole("button", { name: "Next page" }).click();
   await expect(page).toHaveURL(/[?&]page=2/);
-  await expect(page.getByText(/^26–\d+ of \d+$/)).toBeVisible();
+  await expect(main.getByText(/^26–\d+ of \d+$/)).toBeVisible();
   await expect(rows.first()).not.toHaveText(firstOnPage1 ?? "");
 
   // Reloading keeps the page.
   await page.reload();
-  await expect(page.getByText(/^26–\d+ of \d+$/)).toBeVisible();
+  await expect(main.getByText(/^26–\d+ of \d+$/)).toBeVisible();
 });
 
 test("sorting by waiver puts missing waivers first", async ({ page }) => {
