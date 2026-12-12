@@ -2,7 +2,7 @@
 
 - **Developer:** @ekamk
 - **AI tool / model:** GitHub Copilot (GPT-6.2 Sol)
-- **Issue / PR:** StealthStartup-455/elevate#286; website refresh PR into `dev`
+- **Issue / PR:** StealthStartup-455/elevate#286 / #324
 - **Branch:** `fix/286-website-screenshot-refresh`
 - **What the agent did:** Moved the static site to `website/`, removed nine unused images, and captured all seven walkthroughs on merged `dev` using fictional data. Updated trial feedback, pricing disclosures, and the feature grid. Added the marketing browser suite to CI and made its assertions less dependent on exact copy.
 - **Files touched:** `website/`, `scripts/marketing-theme.ts`, `playwright.marketing.config.ts`, `marketing-tests/product-page.spec.ts`, `.github/workflows/ci.yml`, and the repository's deployment, style and architecture docs.

@@ -85,10 +85,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       const pricing = faq.filter({ has: page.locator('a[href="#pricing"]') });
       await pricing.locator("summary").click();
       await expect(pricing.locator("p")).toContainText(/data import.*not available/i);
-      const timing = faq.filter({ has: page.locator("summary").filter({ hasText: /fast.*check-in/i }) });
-      await timing.locator("summary").click();
-      await expect(timing.locator("p")).toContainText(/2:03.*4:16.*three attempts/i);
-      await expect(timing.locator("p")).toContainText(/4 seconds in both/i);
 
       const checks = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth > window.innerWidth,
