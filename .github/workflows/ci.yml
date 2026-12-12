@@ -71,6 +71,8 @@ jobs:
         run: npm run test:db
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Product website tests
+        run: npm run test:marketing
       - name: End to end tests
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4

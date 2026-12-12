@@ -7,7 +7,7 @@ climbing-holds.jpg:
 https://www.pexels.com/photo/colorful-climbing-holds-on-a-climbing-wall-6674132/
 Used under the Pexels licence:
 https://www.pexels.com/license/
-These are illustrative stock photographs, not photographs of CARSA or Elevate testers.
+These are illustrative stock photographs, not photographs of the trial locations or Elevate testers.
 No endorsement by the photographer or pictured people is implied.
 
 iPhone device mockup
@@ -20,5 +20,5 @@ iPhone is a trademark of Apple Inc. No Apple endorsement is implied.
 
 Product screenshots
 -------------------
-walkthrough-*.png: captured from Elevate's hosted demo using demo accounts.
-Screens contain demonstration data, not live gym operations.
+walkthrough-*.png: captured from a local Elevate demo with fictional account details.
+The phone check-in capture excludes the demo-only scan control.

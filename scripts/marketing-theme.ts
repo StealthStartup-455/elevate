@@ -68,11 +68,11 @@ ${declarations(values)}
 
 ${schemes}
 `;
-const cssPath = new URL("../docs/theme.css", import.meta.url);
+const cssPath = new URL("../website/theme.css", import.meta.url);
 const fontSource = new URL("../src/components/ui/theme/font-files/figtree-latin-wght-normal.woff2", import.meta.url);
-const fontTarget = new URL("../docs/assets/brand/figtree.woff2", import.meta.url);
+const fontTarget = new URL("../website/assets/brand/figtree.woff2", import.meta.url);
 const licenseSource = new URL("../src/components/ui/theme/font-files/OFL-figtree.txt", import.meta.url);
-const licenseTarget = new URL("../docs/assets/brand/OFL-figtree.txt", import.meta.url);
+const licenseTarget = new URL("../website/assets/brand/OFL-figtree.txt", import.meta.url);
 if (process.argv.includes("--check")) {
   if (readFileSync(cssPath, "utf8") !== css || !readFileSync(fontSource).equals(readFileSync(fontTarget))
     || !readFileSync(licenseSource).equals(readFileSync(licenseTarget))) {

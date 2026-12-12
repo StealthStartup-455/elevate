@@ -12,7 +12,7 @@ flowchart LR
   app -- "Prisma" --> db[("Postgres<br/>Supabase, Canada")]
   app -- "sign in" --> auth["Supabase Auth"]
   app -- "JSON log lines" --> logs["Vercel logs"]
-  site["Product page<br/>static docs/, own Vercel project"]
+  site["Product page<br/>static website/, own Vercel project"]
 ```
 
 ## Frontend
@@ -44,7 +44,7 @@ flowchart LR
 |---|---|---|
 | App, staging | Vercel, deployed by GitHub Actions on every merge to `dev` | [DEPLOYMENT.md](../DEPLOYMENT.md) |
 | Database | Supabase, Canada (Central), one project per environment | Free tier: pauses after a week idle |
-| Product page | Static `docs/`, its own Vercel project | [DEPLOYMENT.md](../DEPLOYMENT.md#product-page-deployment) |
+| Product page | Static `website/`, its own Vercel project | [DEPLOYMENT.md](../DEPLOYMENT.md#product-page-deployment) |
 | CI | GitHub Actions: lint, unit tests, build, migration checks, database tests, end to end tests, `docs:check` | `.github/workflows/ci.yml` |
 | Logs | JSON lines to Vercel's logs, ids and reason codes only | [logs.md](logs.md) |
 

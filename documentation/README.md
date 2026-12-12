@@ -1,6 +1,6 @@
 # Elevate documentation
 
-Start here. Each page has one job and stays short, so it's easy to find and easy to keep current. `docs/` is the public product page, not documentation.
+Start here. Each page has one job and stays short, so it's easy to find and easy to keep current. The public product site lives in [`website/`](../website/).
 
 ## The product and the business
 
