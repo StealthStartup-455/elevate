@@ -16,6 +16,7 @@ No download or installation is required.
 | Account | Username | Password |
 | --- | --- | --- |
 | Front desk staff | desk | desk |
+| Gym manager (also sees Metrics, Settings and manager only actions) | manager | manager |
 | Climber with an active membership and signed waiver | demo-valid-active | demo-valid-active |
 | New climber without a waiver or membership | demo-missing-none | demo-missing-none |
 
@@ -95,7 +96,7 @@ the steps you took, and any error message with the project team.
 
 Product website: https://elevate-gym-crm.vercel.app/
 
-**Documentation:** [documentation/](documentation/README.md) has the architecture, every route, every log event, the business on one page and the decisions behind it. The standalone product site is in [`website/`](website/).
+**Documentation:** [documentation/](documentation/README.md) has the architecture, every route, every log event, the business on one page and the decisions behind it. We keep documentation there instead of a GitHub wiki. The standalone product site is in [`website/`](website/).
 
 The instructions below are for developers who want to install
 and run Elevate locally.
