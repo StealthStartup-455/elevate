@@ -2,7 +2,7 @@
 
 - **Developer:** @guerrerj
 - **AI tool / model:** Claude Code (claude-opus-5-5)
-- **Issue / PR:** StealthStartup-455/elevate#325
+- **Issue / PR:** StealthStartup-455/elevate#325 / #326
 - **Branch:** `docs/325-readme-manager-login`
 - **What the agent did:** Added the manager / manager demo login to the README's account table, and one sentence saying documentation lives in `documentation/` instead of a GitHub wiki.
 - **Files touched:** `README.md`, this entry.
