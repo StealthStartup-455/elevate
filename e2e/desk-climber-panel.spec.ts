@@ -24,8 +24,7 @@ const panel = (page: Page) => page.getByRole("complementary");
 async function find(page: Page, name: string) {
   await page.getByRole("combobox", { name: "Find climber" }).fill(name);
   await page.getByRole("option", { name: new RegExp(name) }).click();
-  const [first, last] = name.split(" ");
-  await expect(panel(page).getByRole("heading", { name: `${last}, ${first}` })).toBeVisible();
+  await expect(panel(page).getByRole("heading", { name })).toBeVisible();
 }
 
 test("a name in the table opens the panel beside it; ✕, Esc and Back close it", async ({ page }) => {
