@@ -98,7 +98,7 @@ test("Find climber searches on the server and opens the climber's panel", async 
   await page.getByRole("option", { name: /Tyler Le/ }).click();
   // The panel opens on the Check-in page (#169); staff don't leave it.
   await expect(page).toHaveURL(/\/desk\?climber=[0-9a-f-]+$/);
-  await expect(page.getByRole("heading", { name: "Le, Tyler", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tyler Le", level: 2 })).toBeVisible();
 });
 
 test("Enter in Find climber opens the top match, never one from an earlier search (#295)", async ({ page }) => {

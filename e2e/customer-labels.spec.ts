@@ -26,7 +26,7 @@ const panel = (page: Page) => page.getByRole("complementary");
 async function openPanel(page: Page) {
   await page.getByRole("combobox", { name: "Find climber" }).fill(CLIMBER);
   await page.getByRole("option", { name: new RegExp(CLIMBER) }).click();
-  await expect(panel(page).getByRole("heading", { name: "Squires, Scott", exact: true })).toBeVisible();
+  await expect(panel(page).getByRole("heading", { name: CLIMBER, exact: true })).toBeVisible();
 }
 
 test("a label added on the panel shows on the panel, the customer page and the check-in row, and goes when taken off", async ({
@@ -76,7 +76,7 @@ test("a label added on the panel shows on the panel, the customer page and the c
   await expect(main(page).getByRole("region", { name: "Labels", exact: true })).toBeVisible();
   await expect(main(page).getByText(name, { exact: true })).toHaveCount(0);
   await page.goto(`/desk?climber=${climberId}`);
-  await expect(panel(page).getByRole("heading", { name: "Squires, Scott", exact: true })).toBeVisible();
+  await expect(panel(page).getByRole("heading", { name: CLIMBER, exact: true })).toBeVisible();
   await expect(remove(panel(page))).toHaveCount(0);
   await expect(row).toBeVisible();
   await expect(row).not.toContainText(name);

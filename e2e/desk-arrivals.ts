@@ -26,7 +26,6 @@ export async function openArrival(desk: Page, name: string) {
   // Other arrivals' toasts can sit over the panel: dismiss them, as staff would.
   const dismiss = desk.getByRole("status").getByRole("button", { name: /^Dismiss/ });
   while ((await dismiss.count()) > 0) await dismiss.first().click();
-  // The panel writes names "Last, First".
   const panel = desk.locator('[aria-labelledby="climber-panel-title"]');
   await expect(panel).toBeVisible();
   return panel;
