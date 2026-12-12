@@ -1,31 +1,19 @@
-import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { Suspense } from "react";
+import PageFrame from "@/components/ui/PageFrame";
 import ClimberTable from "@/features/climbers/components/ClimberTable";
 import LinkButton from "@/features/climbers/components/LinkButton";
 import { listClimbers } from "@/features/climbers/queries";
 
 export default function ClimbersPage() {
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      <Box
-        sx={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 4,
-        }}
-      >
-        <Typography variant="pageTitle">Customers</Typography>
-        <LinkButton href="/desk/customers/new">Add customer</LinkButton>
-      </Box>
-      <Suspense fallback={<p>Loading customers...</p>}>
+    <PageFrame title="Customers" actions={<LinkButton href="/desk/customers/new">Add customer</LinkButton>}>
+      <Suspense fallback={<Typography variant="secondary">Loading customers…</Typography>}>
         <ClimberList />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 
@@ -35,7 +23,7 @@ async function ClimberList() {
   return (
     <Card variant="outlined" sx={{ borderRadius: 3 }}>
       <CardContent>
-        <Typography variant="h6" component="h2" sx={{ mb: 3 }}>
+        <Typography variant="cardTitle" sx={{ mb: 3 }}>
           All customers
         </Typography>
         <ClimberTable

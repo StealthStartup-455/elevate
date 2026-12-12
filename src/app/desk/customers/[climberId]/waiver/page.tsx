@@ -1,6 +1,7 @@
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
+import PageFrame from "@/components/ui/PageFrame";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -20,12 +21,11 @@ export default function DeskWaiverSignPage({
   params,
 }: PageProps<"/desk/customers/[climberId]/waiver">) {
   return (
-    <div className="mx-auto flex w-full max-w-narrow flex-col gap-3">
-      <Typography variant="pageTitle">Waiver</Typography>
+    <PageFrame width="narrow" title="Waiver">
       <Suspense fallback={<Typography variant="secondary">Loading waiver…</Typography>}>
         <SignWaiver params={params} />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 

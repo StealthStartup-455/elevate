@@ -40,14 +40,15 @@ export default function DeskLayout({ children }: LayoutProps<"/desk">) {
             <Suspense fallback={null}>
               <SettingsLink />
             </Suspense>
-            {/* On every desk page, so a scan shows wherever staff are (#127, #225). */}
-            <div className="ml-auto flex items-center gap-2">
+            {/* On every desk page, so a scan shows wherever staff are (#127, #225).
+                The scanner lives here, not floating over the page (#293). */}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <DeskCamera />
               <DeskArrivals />
               <LogoutButton />
             </div>
           </nav>
           <main className="p-4 sm:p-6">{children}</main>
-          <DeskCamera />
           <AppVersion />
         </div>
       </StaffOnly>

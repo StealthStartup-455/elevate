@@ -65,6 +65,14 @@ export default function DeskArrivals() {
   const [toasts, setToasts] = useState<string[]>([]); // scan ids, oldest first
   const [listAnchor, setListAnchor] = useState<HTMLElement | null>(null);
   const seen = useRef<Set<string> | null>(null);
+  // What the waiting scans looked like at the last poll, so the Check-in
+  // page's arrival rows (#221) follow a new scan, a resolved blocker or a
+  // cleared arrival without a reload.
+  const lastWaiting = useRef<string | null>(null);
+  const onCheckInPage = useRef(pathname === "/desk");
+  useEffect(() => {
+    onCheckInPage.current = pathname === "/desk";
+  }, [pathname]);
   const listRef = useRef<HTMLUListElement>(null);
   // Arrivals lists only people staff still need to deal with: a repeat scan by
   // someone already checked in gets a toast, then clears itself (#225).
@@ -93,8 +101,19 @@ export default function DeskArrivals() {
         const scans = await waitingDeskScans();
         if (stopped) return;
         setWaiting(scans);
+        const shape = scans
+          .map((s) => {
+            const r = scanResult(s.climber);
+            return `${s.scanId}:${r.ready ? 1 : 0}:${r.alreadyIn ? 1 : 0}`;
+          })
+          .join(",");
+        const changed = lastWaiting.current !== null && shape !== lastWaiting.current;
+        lastWaiting.current = shape;
         const fresh = newArrivals(scans, seen.current!);
-        if (fresh.length === 0) return;
+        if (fresh.length === 0) {
+          if (changed && onCheckInPage.current) router.refresh();
+          return;
+        }
         for (const s of fresh) seen.current!.add(s.scanId);
         saveSeen(seen.current!);
         // No toasts while the panel or the Arrivals list is open: the
@@ -113,7 +132,7 @@ export default function DeskArrivals() {
           .forEach((r, i) => playScanSound(r.checkedInNow || r.ready ? "ding" : "buzz", i * 0.6));
         // Their scan saved a check-in: the Check-in page's list of today's
         // visits shows it without a reload.
-        if (results.some((r) => r.checkedInNow)) router.refresh();
+        if (results.some((r) => r.checkedInNow) || (changed && onCheckInPage.current)) router.refresh();
       } catch {
         // Offline or the server didn't answer: try again on the next tick.
       }

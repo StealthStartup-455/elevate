@@ -30,7 +30,10 @@ export async function signUpDemoCustomer(
     lastName,
     phone,
     dateOfBirth,
-  }: { firstName: string; lastName: string; phone: string; dateOfBirth: string },
+    // Join the demo gym right after signing up, as a real customer would.
+    // Set false to leave them on Explore, not yet joined to any gym (#301).
+    join = true,
+  }: { firstName: string; lastName: string; phone: string; dateOfBirth: string; join?: boolean },
 ) {
   await page.goto("/signup");
   const main = page.getByRole("main");
@@ -43,6 +46,7 @@ export async function signUpDemoCustomer(
   await main.getByLabel("Password").fill("test-password");
   await main.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/me\/explore$/);
+  if (!join) return;
   await page.getByRole("button", { name: "Elevate Demo Gym" }).click();
   await expect(page).toHaveURL(/\/me\/register$/, { timeout: 15_000 });
 }
