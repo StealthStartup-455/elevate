@@ -27,6 +27,10 @@ export async function proxy(request: NextRequest) {
       url.pathname = "/staff-only";
       return NextResponse.redirect(url);
     }
+    if (needed === MOCK_USER_COOKIE && request.cookies.has(MOCK_DESK_COOKIE)) {
+      // The desk still verifies the session before serving staff data.
+      return NextResponse.redirect(new URL("/desk", request.url));
+    }
   }
 
   let response = NextResponse.next({ request });

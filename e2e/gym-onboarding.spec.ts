@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
-import { signUpDemoCustomer } from "./climber";
+import { joinGymFromExplore, signUpDemoCustomer } from "./climber";
 import { signWaiverForm } from "./sign-waiver";
 
 test.use({ actionTimeout: 15_000 });
@@ -75,8 +75,7 @@ test("a new gym owner and multi-gym customer can publish, sign and download thei
     await customer.goto("/me/explore");
     await screenshots(customer, "explore");
     await customer.getByRole("searchbox", { name: "Search gyms" }).fill(gymName);
-    await customer.getByRole("button", { name: gymName, exact: true }).click();
-    await expect(customer).toHaveURL(/\/me\/register$/);
+    await joinGymFromExplore(customer, gymName);
     await screenshots(customer, "registration");
     await customer.getByRole("link", { name: "Sign waiver", exact: true }).click();
     await expect(customer.getByText("Only this new gym's waiver wording.")).toBeVisible();
@@ -97,9 +96,9 @@ test("a new gym owner and multi-gym customer can publish, sign and download thei
     await expect(customer.getByRole("button", { name: "Elevate Demo Gym" })).toBeVisible();
     await customer.goto("/me/explore");
     await customer.getByRole("searchbox", { name: "Search gyms" }).fill(gymName);
-    const joinedGym = customer.getByRole("button", { name: `${gymName} Joined`, exact: true });
-    await expect(joinedGym).toContainText("Joined");
-    await joinedGym.click();
+    const gymRow = customer.getByRole("main").getByRole("listitem").filter({ hasText: gymName });
+    await expect(gymRow).toContainText("Joined");
+    await gymRow.getByRole("button", { name: `Open ${gymName}`, exact: true }).click();
     await expect(customer).toHaveURL(/\/me$/);
     await expect(customer.getByRole("button", { name: gymName })).toBeVisible();
 

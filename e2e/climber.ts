@@ -23,6 +23,13 @@ export async function pressScan(phone: Page) {
   await phone.getByRole("button", { name: "Simulate scan" }).click();
 }
 
+export async function joinGymFromExplore(page: Page, name: string) {
+  await page.getByRole("main").getByRole("button", { name: `Join ${name}`, exact: true }).click();
+  await page.getByRole("dialog", { name: `Join ${name}?`, exact: true })
+    .getByRole("button", { name: "Join gym", exact: true }).click();
+  await expect(page).toHaveURL(/\/me\/register$/, { timeout: 15_000 });
+}
+
 export async function signUpDemoCustomer(
   page: Page,
   {
@@ -47,6 +54,5 @@ export async function signUpDemoCustomer(
   await main.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/me\/explore$/);
   if (!join) return;
-  await page.getByRole("button", { name: "Elevate Demo Gym" }).click();
-  await expect(page).toHaveURL(/\/me\/register$/, { timeout: 15_000 });
+  await joinGymFromExplore(page, "Elevate Demo Gym");
 }

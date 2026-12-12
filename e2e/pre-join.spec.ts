@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signUpDemoCustomer } from "./climber";
+import { joinGymFromExplore, signUpDemoCustomer } from "./climber";
 
 // Before a climber joins a gym, Home, Membership and Check in used to act as
 // if they already belonged to the demo gym. All three now point to Explore
@@ -17,6 +17,18 @@ test("before joining a gym, Home, Membership and Check in point to Explore", asy
   // Scoped to <main>: while a page streams in, a second copy can sit outside it.
   const main = page.getByRole("main");
 
+  const gym = "Elevate Demo Gym";
+  await main.getByRole("button", { name: `Join ${gym}`, exact: true }).click();
+  const confirm = page.getByRole("dialog", { name: `Join ${gym}?`, exact: true });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(confirm).toBeHidden();
+  await page.reload();
+  await expect(main.getByRole("button", { name: `Join ${gym}`, exact: true })).toBeVisible();
+
+  await page.goto("/me/register");
+  await expect(page).toHaveURL(/\/me\/explore$/);
+
   await page.goto("/me");
   await expect(main.getByText("Join a gym to see its events, busyness and hours.")).toBeVisible();
   await expect(main.getByRole("link", { name: "Explore gyms" })).toBeVisible();
@@ -31,8 +43,7 @@ test("before joining a gym, Home, Membership and Check in point to Explore", asy
 
   // Joining afterwards restores the real content.
   await page.goto("/me/explore");
-  await page.getByRole("button", { name: "Elevate Demo Gym" }).click();
-  await expect(page).toHaveURL(/\/me\/register$/, { timeout: 15_000 });
+  await joinGymFromExplore(page, gym);
   await page.goto("/me");
   await expect(main.getByText(/^Hi, Pre$/)).toBeVisible();
 });

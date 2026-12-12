@@ -8,7 +8,8 @@ import Paper from "@mui/material/Paper";
 import Popover from "@mui/material/Popover";
 import Typography from "@mui/material/Typography";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import StatusPill from "@/components/ui/StatusPill";
 import LabelChips from "@/features/labels/components/LabelChips";
 import { finishDeskScan, waitingDeskScans, type DeskScan } from "../actions";
@@ -17,7 +18,7 @@ import { dismissScanError, useScanErrors, type ScanError } from "../scan-errors"
 import { initials, newArrivals, scanResult } from "../scan-toast";
 
 // Front desk arrivals (#225). When a climber scans on /me, every open desk
-// shows a small toast in the top-right corner with their name, picture (or
+// shows a small toast with their name, picture (or
 // initials) and whether their scan checked them in (#273) or what stops them,
 // plus a ding or a buzz.
 // The toast never opens a dialog, takes focus or changes what staff are doing,
@@ -37,6 +38,22 @@ const ARRIVAL_LABELS = 3;
 // Scans this browser tab has already announced, so a reload doesn't ding again.
 const SEEN_KEY = "elevate.desk.seenScans";
 
+const ArrivalOutlet = createContext<{
+  target: HTMLDivElement | null;
+  setTarget?: (element: HTMLDivElement | null) => void;
+}>({ target: null });
+
+// Keep polling in the persistent nav, but let Check-in show notices in its page flow.
+export function DeskArrivalPlacement({ children }: { children: ReactNode }) {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  return <ArrivalOutlet.Provider value={{ target, setTarget }}>{children}</ArrivalOutlet.Provider>;
+}
+
+export function DeskArrivalOutlet() {
+  const { setTarget } = useContext(ArrivalOutlet);
+  return <div ref={setTarget} className="contents" />;
+}
+
 function loadSeen(): Set<string> {
   try {
     return new Set(JSON.parse(sessionStorage.getItem(SEEN_KEY) ?? "[]") as string[]);
@@ -55,11 +72,12 @@ function saveSeen(seen: Set<string>) {
 
 export default function DeskArrivals() {
   const router = useRouter();
-  // The Check-in page's climber panel is open (?climber=<id>, #169). Docked on
-  // the right, it sits under the toasts, so they make way while it's open.
+  // Don't interrupt an open Check-in panel with new arrival notices.
   const pathname = usePathname();
   const climberParam = useSearchParams().get("climber");
-  const panelOpen = pathname === "/desk" && !!climberParam;
+  const isCheckIn = pathname === "/desk";
+  const panelOpen = isCheckIn && !!climberParam;
+  const { target } = useContext(ArrivalOutlet);
   const errors = useScanErrors();
   const [waiting, setWaiting] = useState<DeskScan[]>([]);
   const [toasts, setToasts] = useState<string[]>([]); // scan ids, oldest first
@@ -69,10 +87,10 @@ export default function DeskArrivals() {
   // page's arrival rows (#221) follow a new scan, a resolved blocker or a
   // cleared arrival without a reload.
   const lastWaiting = useRef<string | null>(null);
-  const onCheckInPage = useRef(pathname === "/desk");
+  const onCheckInPage = useRef(isCheckIn);
   useEffect(() => {
-    onCheckInPage.current = pathname === "/desk";
-  }, [pathname]);
+    onCheckInPage.current = isCheckIn;
+  }, [isCheckIn]);
   const listRef = useRef<HTMLUListElement>(null);
   // Arrivals lists only people staff still need to deal with: a repeat scan by
   // someone already checked in gets a toast, then clears itself (#225).
@@ -183,6 +201,34 @@ export default function DeskArrivals() {
     .filter((s): s is DeskScan => !!s)
     .slice(-MAX_TOASTS);
 
+  const notices = errors.length > 0 || shown.length > 0 ? (
+    <Box
+      className={isCheckIn
+        ? "flex w-full flex-col gap-2 sm:w-80 sm:self-end"
+        : "fixed right-4 top-16 flex w-80 max-w-full flex-col gap-2"}
+      sx={isCheckIn ? undefined : { zIndex: (theme) => theme.zIndex.snackbar }}
+    >
+      {errors.map((error) => (
+        <ErrorToast
+          key={error.id}
+          error={error}
+          onTryManual={() => {
+            dismissScanError(error.id);
+            router.push(`/desk?checkin=${encodeURIComponent(error.text || "1")}`);
+          }}
+        />
+      ))}
+      {shown.map((scan) => (
+        <ArrivalToast
+          key={scan.scanId}
+          scan={scan}
+          onOpen={() => open(scan)}
+          onDismiss={() => closeToast(scan)}
+        />
+      ))}
+    </Box>
+  ) : null;
+
   return (
     <>
       {/* Only while someone is waiting, so there's never a disabled button here. */}
@@ -228,31 +274,7 @@ export default function DeskArrivals() {
         </Box>
       </Popover>
 
-      {/* Top right, under the nav bar so Arrivals and Log out stay reachable.
-          Above the page, but not a dialog: nothing behind it is blocked. */}
-      <Box
-        className="fixed right-4 top-16 flex w-80 max-w-full flex-col gap-2"
-        sx={{ zIndex: (theme) => theme.zIndex.snackbar }}
-      >
-        {errors.map((error) => (
-          <ErrorToast
-            key={error.id}
-            error={error}
-            onTryManual={() => {
-              dismissScanError(error.id);
-              router.push(`/desk?checkin=${encodeURIComponent(error.text || "1")}`);
-            }}
-          />
-        ))}
-        {shown.map((scan) => (
-          <ArrivalToast
-            key={scan.scanId}
-            scan={scan}
-            onOpen={() => open(scan)}
-            onDismiss={() => closeToast(scan)}
-          />
-        ))}
-      </Box>
+      {isCheckIn ? target && createPortal(notices, target) : notices}
     </>
   );
 }

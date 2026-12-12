@@ -31,6 +31,31 @@ test("after joining, a reload says who is signed in and links to the dashboard (
   await expect(main.getByText(`Welcome, Robin. Sign the waiver to finish getting ready to climb.`)).toBeVisible();
   await main.getByRole("link", { name: "Go to dashboard" }).click();
   await expect(page).toHaveURL(/\/me$/);
+
+  await page.goto("/me/profile");
+  await expect(page).toHaveURL(/\/me\/settings$/);
+  await expect(main.getByRole("textbox", { name: "First name", exact: true })).toHaveValue("Robin");
+});
+
+test("the desk stays usable on a phone and returns staff from the climber app", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await logIn(page, "desk", /\/desk$/);
+  await page.goto("/me");
+  await expect(page).toHaveURL(/\/desk$/);
+
+  const nav = page.getByRole("navigation");
+  const checkIn = nav.getByRole("link", { name: "Check-in", exact: true });
+  const waivers = nav.getByRole("link", { name: "Waivers", exact: true });
+  await expect(waivers).toBeVisible();
+  const row = await checkIn.evaluate((el) => el.getBoundingClientRect().top);
+  expect(await waivers.evaluate((el) => el.getBoundingClientRect().top)).toBe(row);
+
+  const main = page.getByRole("main");
+  const chart = main.getByTestId("hourly-bars");
+  await expect(chart).toBeVisible();
+  const chartWidth = await chart.evaluate((el) => el.getBoundingClientRect().width);
+  const mainWidth = await main.evaluate((el) => el.clientWidth);
+  expect(chartWidth).toBeGreaterThan(mainWidth / 2);
 });
 
 test("double-clicking Checkout leaves the checkout open (issue 134)", async ({ page }) => {
