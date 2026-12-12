@@ -1,6 +1,5 @@
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
-import Typography from "@mui/material/Typography";
 import PageFrame from "@/components/ui/PageFrame";
 import { createClimberAtDesk } from "@/features/climbers/actions";
 import ClimberForm from "@/features/climbers/components/ClimberForm";
