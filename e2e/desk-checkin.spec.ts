@@ -106,11 +106,20 @@ test("Enter in Find climber opens the top match, never one from an earlier searc
   const search = page.getByRole("combobox", { name: "Find climber" });
   await search.fill("tyler le");
   await expect(page.getByRole("option", { name: /Tyler Le/ })).toBeVisible();
-  // Pressed before the new search answers: Tyler isn't who was typed.
+  let releaseSearch!: () => void;
+  const searchGate = new Promise<void>((resolve) => {
+    releaseSearch = resolve;
+  });
+  await page.route(page.url(), async (route) => {
+    if (route.request().method() === "POST") await searchGate;
+    await route.continue();
+  });
+  // Keep the new search pending while Enter is pressed.
   await search.fill("agam kamran");
   await search.press("Enter");
-  await expect(page.getByRole("option", { name: /Agam Kamran/ })).toBeVisible();
   await expect(page).toHaveURL(/\/desk$/);
+  releaseSearch();
+  await expect(page.getByRole("option", { name: /Agam Kamran/ })).toBeVisible();
   await search.press("Enter");
   await expect(page.getByRole("heading", { name: "Kamran, Agam", level: 2 })).toBeVisible();
 });
