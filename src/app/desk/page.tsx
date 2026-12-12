@@ -4,6 +4,7 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
+import PageFrame from "@/components/ui/PageFrame";
 import { formatWindow } from "@/features/analytics/busyness";
 import AutoRefresh from "@/features/analytics/components/AutoRefresh";
 import BusynessHeatMap from "@/features/analytics/components/BusynessHeatMap";
@@ -61,20 +62,20 @@ const checkIns = (n: number) => `${n} check-in${n === 1 ? "" : "s"}`;
 export default function DeskPage({ searchParams }: PageProps<"/desk">) {
   return (
     <ClimberPanelProvider>
-      <div className="flex flex-col gap-3">
-        <AutoRefresh intervalMs={DESK_BUSYNESS_REFRESH_MS} />
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Typography variant="pageTitle">Check-in</Typography>
-            <Suspense fallback={null}>
-              <DayPicker searchParams={searchParams} />
-            </Suspense>
-          </div>
+      <PageFrame
+        title="Check-in"
+        beside={
+          <Suspense fallback={null}>
+            <DayPicker searchParams={searchParams} />
+          </Suspense>
+        }
+        actions={
           <Suspense fallback={null}>
             <Busyness searchParams={searchParams} />
           </Suspense>
-        </div>
+        }
+      >
+        <AutoRefresh intervalMs={DESK_BUSYNESS_REFRESH_MS} />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <FindClimber />
@@ -104,7 +105,7 @@ export default function DeskPage({ searchParams }: PageProps<"/desk">) {
             <DayTable searchParams={searchParams} />
           </Suspense>
         </ClimberPanelArea>
-      </div>
+      </PageFrame>
     </ClimberPanelProvider>
   );
 }

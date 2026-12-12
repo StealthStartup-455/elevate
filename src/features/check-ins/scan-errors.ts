@@ -37,12 +37,13 @@ export function currentScanErrors(): ScanError[] {
   return errors;
 }
 
+// The server has no scan errors. It must be the same array every time:
+// React compares snapshots by identity, and a new [] on each call reads as
+// "the store changed", which it reports as an error (and can loop).
+const NO_ERRORS: ScanError[] = [];
+
 export function useScanErrors(): ScanError[] {
-  return useSyncExternalStore(
-    subscribe,
-    currentScanErrors,
-    () => [],
-  );
+  return useSyncExternalStore(subscribe, currentScanErrors, () => NO_ERRORS);
 }
 
 // For tests.

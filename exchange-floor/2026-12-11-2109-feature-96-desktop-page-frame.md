@@ -1,0 +1,23 @@
+# 2026-12-11 21:09 UTC: One page frame for every screen, and a larger desk type scale
+
+- **Developer:** @Scott-Squires
+- **AI tool / model:** Claude Code (claude-opus-5-5)
+- **Issue / PR:** StealthStartup-455/elevate#96
+- **Branch:** `feature/96-desktop-page-frame`
+- **What the agent did:**
+  - Added `src/components/ui/PageFrame.tsx`: `PageFrame` (centred, max 1280px wide or 560px narrow, 16px between sections) and `PageHeader` (one `pageTitle`, optional back link, something beside the title, actions at the far end).
+  - Every desk page, the Calendar layout, the style guide, the staff-only page and the error page now use it. POS and a climber's page render `PageHeader` themselves because their header loads with data.
+  - Raised the desk type scale: page title 24, card title 16, KPI 28, body 14, secondary 13, label 12 (was 20, 14, 24, 13, 12, 11). Text inside controls follows it through the new `controlText` token, instead of hard-coded 12 and 13px in `theme.ts`.
+  - Updated `STYLE_GUIDE.md` (rules, type table, spacing table, Page patterns) and `/style-guide` (new Page frame section, gap between sections row).
+- **Files touched:** `src/components/ui/{PageFrame.tsx,README.md,theme/tokens.ts,theme/theme.ts}`, `src/app/globals.css`, `src/app/desk/**/page.tsx`, `src/app/desk/events/layout.tsx`, `src/features/pos/components/PointOfSale.tsx`, `src/app/{error.tsx,staff-only/page.tsx,style-guide/page.tsx}`, `STYLE_GUIDE.md`.
+- **Decisions and why:**
+  - New tokens: `layout.page` (1280), `space.section` (16), `controlText` (13/14/15), and Tailwind `max-w-page`. Scott owns the style guide and took #96.
+  - Body 14 and secondary 13, not the issue's example of 16 and 14: the desk stays dense enough for a full Check-in table, and touch screens already get 16px fields.
+  - `/me` keeps its own frame (`MeLayout`, one narrow column) and its own type scale, both unchanged. Sign-in screens stay a centred card.
+  - A climber's name is now the page header above the card, not a heading inside it. Its username uses `--font-mono` (it pointed at a `--font-geist-mono` variable that doesn't exist).
+  - `layout.narrow` is unchanged, so the marketing page's generated `docs/theme.css` stays in sync.
+- **Gotchas:** PR #312 (`fix/295-desk-usability-fixes`) also edits `src/app/desk/customers/new/page.tsx` (removes the /join line); whichever merges second needs a small merge. `ClimberTable` is untouched here, so no overlap with #303's PR.
+- **Also fixed here (not #96 work, the developer asked for it on this branch):** `useScanErrors` in `src/features/check-ins/scan-errors.ts` (from #272) gave `useSyncExternalStore` a server snapshot of `() => []`, a new array each call, which React reports as an error on /desk. It now returns one shared empty array. Check-in unit tests (127) and lint passed. The developer saw the error; a headless load of /desk did not show it, so the fix is not confirmed in the browser.
+- **Review fixes (Seth's review):** `PageFrame`'s types now refuse `back`, `subtitle`, `beside` and `actions` without `title`, instead of dropping them silently. New `subtitle` prop on PageFrame and PageHeader: one secondary line 2px under the title, which puts back the style guide's tight description. STYLE_GUIDE.md documents `controlText.lg` (15px, large buttons), notes control heights didn't change, and lists `subtitle`. The climber page builds its back link once and hands it to both the loading and loaded header. A small button with a long label was checked: one line, 24px tall, light and dark.
+- **Open follow-ups:** None.
+- **Verification:** `npm run lint` passed. `npm test`: 58 files, 530 passed. `npm run build` passed (second try; the first stops on the Next.js security notice, #283). `npx tsx scripts/marketing-theme.ts --check` passed. Full Playwright: 104 passed, 3 skipped, 10 failed. The same 10 also fail on plain `origin/dev` (f755e6e) against the same local database (calendar seed events, special days, a duplicate seeded "Scott Squires", check-in and waiver-expiry state), so they come from local data, not this change. Screenshots taken at 1440, 1024 and 390px in light and dark for Check-in, Customers, POS, Waivers and Calendar, and 1440px for New customer. After the review fixes: tsc clean, lint passed, `npm test` 530 passed, build passed (second try), theme check passed; /style-guide and a climber page checked at 1440px in light and dark on `next start` (`next dev` exits on the security notice, #283).

@@ -1,6 +1,7 @@
 import Typography from "@mui/material/Typography";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import PageFrame, { PageHeader } from "@/components/ui/PageFrame";
 import { getPosClimber } from "@/features/pos/actions";
 import PointOfSale from "@/features/pos/components/PointOfSale";
 import TodaysSales from "@/features/pos/components/TodaysSales";
@@ -10,18 +11,18 @@ import { getPosData } from "@/features/pos/queries";
 // charged on the gym's own card machine (elevate-docs#56).
 export default function PosPage({ searchParams }: PageProps<"/desk/pos">) {
   return (
-    <div className="flex flex-col gap-3">
+    <PageFrame>
       <Suspense
         fallback={
           <>
-            <Typography variant="pageTitle">Point of sale</Typography>
-            <p>Loading the POS...</p>
+            <PageHeader title="Point of sale" />
+            <Typography variant="secondary">Loading the POS…</Typography>
           </>
         }
       >
         <Pos searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }
 

@@ -11,6 +11,7 @@ import {
   space,
   spacingUnit,
   textStyles,
+  controlText,
   type RoleColor,
   type SchemeColors,
   type StatusColor,
@@ -116,7 +117,7 @@ const typography: ThemeOptions["typography"] = {
   body2: textStyle(textStyles.secondary, false),
   caption: textStyle(textStyles.secondary, false),
   overline: textStyle(textStyles.label, false),
-  button: { fontFamily: fonts.sans, fontSize: px(13), fontWeight: 600, lineHeight: 1, textTransform: "none" },
+  button: { fontFamily: fonts.sans, fontSize: px(controlText.md), fontWeight: 600, lineHeight: 1, textTransform: "none" },
 };
 
 // Only things that float get a shadow. MUI uses elevation 6+ for snackbars, 8 for menus and
@@ -164,7 +165,7 @@ const components: ThemeOptions["components"] = {
           minWidth: 0,
           padding: `0 ${space.controlX}px`,
           borderRadius: radius.md,
-          fontSize: px(13),
+          fontSize: px(controlText.md),
           fontWeight: 600,
           lineHeight: 1,
           textTransform: "none",
@@ -174,8 +175,8 @@ const components: ThemeOptions["components"] = {
           "&:hover, &:active": { boxShadow: "none" },
           [touch]: { height: controlHeight.lg },
           variants: [
-            { props: { size: "small" }, style: { height: controlHeight.sm, padding: "0 8px", fontSize: px(12) } },
-            { props: { size: "large" }, style: { height: controlHeight.lg, padding: "0 16px", fontSize: px(14) } },
+            { props: { size: "small" }, style: { height: controlHeight.sm, padding: "0 8px", fontSize: px(controlText.sm) } },
+            { props: { size: "large" }, style: { height: controlHeight.lg, padding: "0 16px", fontSize: px(controlText.lg) } },
             // error and warning are for destructive and renew buttons only (STYLE_GUIDE.md, Status).
             ...(["primary", "secondary", "error", "warning"] as const).flatMap((color) => [
               {
@@ -292,7 +293,7 @@ const components: ThemeOptions["components"] = {
           border: 0,
           borderRadius: radius.md - 2,
           color: nav.main,
-          fontSize: px(12),
+          fontSize: px(controlText.sm),
           fontWeight: 600,
           lineHeight: 1,
           textTransform: "none",
@@ -302,8 +303,8 @@ const components: ThemeOptions["components"] = {
           "&.Mui-selected, &.Mui-selected:hover": { backgroundColor: nav.main, color: nav.contrastText },
           [touch]: { height: controlHeight.lg - 4, padding: "0 12px" },
           variants: [
-            { props: { size: "medium" }, style: { height: controlHeight.md - 4, padding: "0 10px", fontSize: px(13) } },
-            { props: { size: "large" }, style: { height: controlHeight.lg, padding: "0 12px", fontSize: px(13) } },
+            { props: { size: "medium" }, style: { height: controlHeight.md - 4, padding: "0 10px", fontSize: px(controlText.md) } },
+            { props: { size: "large" }, style: { height: controlHeight.lg, padding: "0 12px", fontSize: px(controlText.md) } },
           ],
         };
       },
@@ -316,7 +317,7 @@ const components: ThemeOptions["components"] = {
   },
   MuiTab: {
     styleOverrides: {
-      root: { minHeight: 32, padding: "0 12px", fontSize: px(13), fontWeight: 600, textTransform: "none" },
+      root: { minHeight: 32, padding: "0 12px", fontSize: px(controlText.md), fontWeight: 600, textTransform: "none" },
     },
   },
 
@@ -334,7 +335,7 @@ const components: ThemeOptions["components"] = {
           height: 22,
           borderRadius: radius.full,
           border: 0,
-          fontSize: px(12),
+          fontSize: px(controlText.sm),
           fontWeight: 600,
           backgroundColor: p.background.subtle,
           color: p.text.primary,
@@ -457,7 +458,7 @@ const components: ThemeOptions["components"] = {
   },
   MuiMenuItem: {
     styleOverrides: {
-      root: { minHeight: controlHeight.md, fontSize: px(13), [touch]: { minHeight: controlHeight.lg } },
+      root: { minHeight: controlHeight.md, fontSize: px(controlText.md), [touch]: { minHeight: controlHeight.lg } },
     },
   },
   // Every dialog looks like Manual check in on the front desk: frosted glass, so the page shows
@@ -495,7 +496,7 @@ const components: ThemeOptions["components"] = {
         backgroundColor: theme.vars.palette.text.primary,
         color: theme.vars.palette.background.paper,
         boxShadow: theme.vars.palette.floatShadow,
-        fontSize: px(12),
+        fontSize: px(controlText.sm),
         fontWeight: 500,
         lineHeight: 1.35,
       }),
@@ -507,7 +508,7 @@ const components: ThemeOptions["components"] = {
       root: ({ theme }) => ({
         padding: `${space.rowY}px 8px`,
         borderColor: theme.vars.palette.divider,
-        fontSize: px(13),
+        fontSize: px(controlText.md),
         lineHeight: 1.5,
         // Names and Edit links in a row are easier to hit with a finger when taller.
         [touch]: { "& a": { display: "inline-block", padding: "10px 4px" } },
@@ -532,7 +533,7 @@ const components: ThemeOptions["components"] = {
   MuiFormControl: { defaultProps: { size: "small", color: "secondary" } },
   MuiInputBase: {
     styleOverrides: {
-      root: { fontSize: px(13), [touch]: { fontSize: px(16) } },
+      root: { fontSize: px(controlText.md), [touch]: { fontSize: px(16) } },
     },
   },
   MuiOutlinedInput: {
@@ -566,9 +567,9 @@ const components: ThemeOptions["components"] = {
   MuiInputLabel: {
     styleOverrides: {
       root: {
-        fontSize: px(13),
-        "&.MuiInputLabel-outlined": { transform: "translate(12px, 11px) scale(1)" },
-        "&.MuiInputLabel-outlined.MuiInputLabel-sizeSmall": { transform: "translate(10px, 5px) scale(1)" },
+        fontSize: px(controlText.md),
+        "&.MuiInputLabel-outlined": { transform: "translate(12px, 10px) scale(1)" },
+        "&.MuiInputLabel-outlined.MuiInputLabel-sizeSmall": { transform: "translate(10px, 4px) scale(1)" },
         "&.MuiInputLabel-outlined.MuiInputLabel-shrink": {
           transform: "translate(12px, -8px) scale(0.85)",
           maxWidth: "calc(117% - 24px)",
@@ -588,7 +589,7 @@ const components: ThemeOptions["components"] = {
     },
   },
   MuiFormHelperText: {
-    styleOverrides: { root: { margin: `4px ${space.controlX}px 0`, fontSize: px(12), lineHeight: 1.4 } },
+    styleOverrides: { root: { margin: `4px ${space.controlX}px 0`, fontSize: px(controlText.sm), lineHeight: 1.4 } },
   },
 
   // Alerts use the soft status colors. info = navigation blue.
@@ -600,7 +601,7 @@ const components: ThemeOptions["components"] = {
           alignItems: "center",
           padding: `2px ${space.controlX}px`,
           borderRadius: radius.md,
-          fontSize: px(13),
+          fontSize: px(controlText.md),
           variants: (["success", "warning", "error", "info"] as const).map((severity) => ({
             props: { severity, variant: "standard" as const },
             style: {
