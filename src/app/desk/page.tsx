@@ -18,6 +18,7 @@ import { arrivalRows } from "@/features/check-ins/arrival-rows";
 import BusyTimesDialog from "@/features/check-ins/components/BusyTimesDialog";
 import ClimberPanelProvider, { ClimberPanelArea, ClimberPanelSync } from "@/features/check-ins/components/ClimberPanel";
 import DayNav from "@/features/check-ins/components/DayNav";
+import { DeskArrivalOutlet } from "@/features/check-ins/components/DeskArrivals";
 import DeskDayTable, { type DeskArrivalRow, type DeskTableRow } from "@/features/check-ins/components/DeskDayTable";
 import FindClimber from "@/features/check-ins/components/FindClimber";
 import HourlyBars from "@/features/check-ins/components/HourlyBars";
@@ -69,12 +70,13 @@ export default function DeskPage({ searchParams }: PageProps<"/desk">) {
             <DayPicker searchParams={searchParams} />
           </Suspense>
         }
-        actions={
+      >
+        <div className="flex flex-col gap-4">
           <Suspense fallback={null}>
             <Busyness searchParams={searchParams} />
           </Suspense>
-        }
-      >
+          <DeskArrivalOutlet />
+        </div>
         <AutoRefresh intervalMs={DESK_BUSYNESS_REFRESH_MS} />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -122,11 +124,11 @@ async function Busyness({ searchParams }: { searchParams: SearchParams }) {
   const busyness = await getFrontDeskBusyness(staff.gymId);
   const isToday = desk.day === desk.today;
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex flex-wrap items-center gap-4">
+    <div className="flex flex-col gap-1 lg:items-end">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* The day's hours, then how busy it is right now: two readings, kept apart. */}
         <HourlyBars hourly={desk.hourly} currentHour={isToday ? gymHour(now, desk.timeZone) : null} />
-        <Divider orientation="vertical" flexItem />
+        <Divider orientation="vertical" flexItem className="hidden sm:block" />
         <div className="flex items-center gap-2">
           <BusynessLevelChip level={busyness.level} />
           <Typography variant="body" component="p" sx={{ fontWeight: 600 }} data-testid="busyness-count">

@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Locator, type Page } from "@playwright/test";
-import { openTab, signUpDemoCustomer } from "./climber";
+import { joinGymFromExplore, openTab, signUpDemoCustomer } from "./climber";
 import { signWaiverForm } from "./sign-waiver";
 
 test.use({ actionTimeout: 15_000 });
@@ -56,8 +56,7 @@ test("account settings sync across gyms while customer notes stay private to eac
 
     await customer.goto("/me/explore");
     await customer.getByRole("searchbox", { name: "Search gyms" }).fill(gymName);
-    await customer.getByRole("button", { name: gymName, exact: true }).click();
-    await expect(customer).toHaveURL(/\/me\/register$/);
+    await joinGymFromExplore(customer, gymName);
     const secondId = (await customerContext.cookies()).find((cookie) => cookie.name === "elevate_mock_user")?.value;
     expect(secondId).toBeTruthy();
     expect(secondId).not.toBe(firstId);

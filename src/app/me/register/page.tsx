@@ -4,10 +4,11 @@ import Typography from "@mui/material/Typography";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import LinkArrow from "@/components/ui/LinkArrow";
 import StatusPill from "@/components/ui/StatusPill";
 import { getSessionClimberId } from "@/features/auth/queries";
 import LinkButton from "@/features/climbers/components/LinkButton";
-import { getClimber } from "@/features/climbers/queries";
+import { getClimber, hasJoinedGym } from "@/features/climbers/queries";
 
 export default function RegistrationPage() {
   return (
@@ -24,7 +25,9 @@ async function RegistrationDetails() {
   const climberId = await getSessionClimberId();
   if (!climberId) redirect("/me/explore");
   const climber = await getClimber(climberId);
-  if (!climber) redirect("/me/explore");
+  if (!climber || !(await hasJoinedGym(climber.id))) redirect("/me/explore");
+  const waiverSigned = climber.waiverStatus === "valid";
+  const waiverExpired = climber.waiverStatus === "expired";
 
   return (
     <>
@@ -33,14 +36,18 @@ async function RegistrationDetails() {
         <CardContent className="flex flex-col items-start gap-3">
           <StatusPill status="ok" label="Gym joined" />
           <Typography variant="body">
-            Welcome, {climber.firstName}. Sign the waiver to finish getting ready to climb.
+            Welcome, {climber.firstName}. {waiverSigned
+              ? "Your waiver is signed."
+              : waiverExpired
+                ? "You need a current waiver before you climb."
+                : "Sign the waiver to finish getting ready to climb."}
           </Typography>
-          <LinkButton href="/me/waiver?next=/me" size="large">
-            Sign waiver
-          </LinkButton>
-          <LinkButton href="/me" variant="outlined" size="large">
-            Go to dashboard
-          </LinkButton>
+          {!waiverSigned && (
+            <LinkButton href="/me/waiver?next=/me" size="large">
+              {waiverExpired ? "Renew waiver" : "Sign waiver"}
+            </LinkButton>
+          )}
+          <LinkArrow href="/me">Go to dashboard</LinkArrow>
         </CardContent>
       </Card>
     </>

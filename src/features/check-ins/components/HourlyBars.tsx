@@ -36,13 +36,13 @@ export default function HourlyBars({ hourly, currentHour }: { hourly: number[]; 
   const summary = busy.length ? `Check-ins by hour. ${busy.join(", ")}` : "No check-ins yet";
 
   return (
-    <Box role="img" aria-label={summary} className="flex flex-col gap-0.5" data-testid="hourly-bars">
+    <Box role="img" aria-label={summary} className="flex w-full flex-col gap-0.5 sm:w-auto" data-testid="hourly-bars">
       <Box className="flex h-7 items-end gap-0.5" sx={{ borderBottom: 1, borderColor: "divider" }}>
         {hours.map((hour) => {
           const n = hourly[hour];
           return (
             // Hover text like the heat map's; the container's label is what screen readers get.
-            <Box key={hour} title={`${hourLabel(hour)}: ${plural(n)}`} className="flex h-full w-1.5 items-end">
+            <Box key={hour} title={`${hourLabel(hour)}: ${plural(n)}`} className="flex h-full flex-1 items-end sm:w-1.5 sm:flex-none">
               {n > 0 && (
                 <Box
                   className="w-full rounded-t-sm"

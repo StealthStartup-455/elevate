@@ -93,6 +93,11 @@ test("release check: a new climber joins, signs, logs back in, buys a pass and c
     // Still signed after a fresh load: it was saved, not just shown.
     await phone.reload();
     await expect(phone.getByRole("main").getByTestId("waiver-card").first()).toContainText("Waiver signed");
+
+    await phone.goto("/me/register");
+    const main = phone.getByRole("main");
+    await expect(main.getByText("Welcome, Riley. Your waiver is signed.")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Sign waiver", exact: true })).toHaveCount(0);
   });
 
   await test.step("sign in again: the climber logs out and back in", async () => {
@@ -113,6 +118,12 @@ test("release check: a new climber joins, signs, logs back in, buys a pass and c
     // The arrival toast says what's missing (#225); it has no buttons that change anything.
     const toast = arrivalToast(desk, name);
     await expect(toast).toContainText("No membership, day pass or punch card", { timeout: 20_000 });
+    const main = desk.getByRole("main");
+    const busyTimes = main.getByRole("button", { name: "Busy times", exact: true });
+    await expect(busyTimes).toBeVisible();
+    const summaryBottom = await busyTimes.evaluate((el) => el.getBoundingClientRect().bottom);
+    const toastTop = await toast.evaluate((el) => el.getBoundingClientRect().top);
+    expect(toastTop).toBeGreaterThanOrEqual(summaryBottom);
     // The no-charge day pass is the stopgap until the POS (#53, PR #119); it
     // lives in Manual check in now that the scan popup is a toast.
     await desk.getByRole("button", { name: "Check in", exact: true }).click();

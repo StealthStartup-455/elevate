@@ -1,21 +1,29 @@
 "use client";
 
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemText from "@mui/material/ListItemText";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useRef, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { useId, useRef, useState, useTransition } from "react";
+import DisabledReason from "@/components/ui/DisabledReason";
 import StatusPill from "@/components/ui/StatusPill";
+import { useBackdropClose } from "@/components/ui/useBackdropClose";
 import { joinGym, openJoinedGym, searchGyms } from "../actions";
 import type { GymSearchResult } from "../queries";
 
 export default function GymSearch({ initialGyms }: { initialGyms: GymSearchResult[] }) {
   const [gyms, setGyms] = useState(initialGyms);
   const [pending, startTransition] = useTransition();
+  const [selected, setSelected] = useState<GymSearchResult | null>(null);
   const latestSearch = useRef(0);
 
   function updateSearch(value: string) {
@@ -42,36 +50,71 @@ export default function GymSearch({ initialGyms }: { initialGyms: GymSearchResul
       ) : (
         <List disablePadding sx={{ mt: 2 }}>
           {gyms.map((gym) => (
-            <ListItem key={gym.id} disablePadding divider sx={{ width: "100%" }}>
-              <Box
-                component="form"
-                action={
-                  gym.joinedClimberId
-                    ? openJoinedGym.bind(null, gym.joinedClimberId)
-                    : joinGym.bind(null, gym.slug)
-                }
-                sx={{ flex: 1, width: "100%" }}
-              >
-                <ListItemButton component="button" type="submit" sx={{ width: "100%" }}>
-                  <ListItemText
-                    primary={
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                        <Typography variant="body">{gym.name}</Typography>
-                        {gym.joinedClimberId ? <StatusPill status="ok" label="Joined" /> : null}
-                      </Box>
-                    }
-                  />
-                </ListItemButton>
-              </Box>
+            <ListItem key={gym.id} disableGutters divider className="justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <Typography variant="body" sx={{ overflowWrap: "anywhere" }}>{gym.name}</Typography>
+                {gym.joinedClimberId && <StatusPill status="ok" label="Joined" />}
+              </div>
+              {gym.joinedClimberId ? (
+                <form action={openJoinedGym.bind(null, gym.joinedClimberId)}>
+                  <Button type="submit" variant="outlined" color="secondary" aria-label={`Open ${gym.name}`}>
+                    Open
+                  </Button>
+                </form>
+              ) : (
+                <Button variant="outlined" aria-label={`Join ${gym.name}`} onClick={() => setSelected(gym)}>
+                  Join
+                </Button>
+              )}
             </ListItem>
           ))}
-          {gyms.length === 0 ? (
-            <Typography variant="secondary" sx={{ p: 2 }}>
-              No gyms match that search.
-            </Typography>
-          ) : null}
         </List>
       )}
+      {!pending && gyms.length === 0 && (
+        <Typography variant="secondary" sx={{ p: 2 }}>
+          No gyms match that search.
+        </Typography>
+      )}
+      {selected && <ConfirmJoin gym={selected} close={() => setSelected(null)} />}
     </Box>
+  );
+}
+
+function ConfirmJoin({ gym, close }: { gym: GymSearchResult; close: () => void }) {
+  const titleId = useId();
+  const [error, setError] = useState(false);
+  const [joining, startJoining] = useTransition();
+  const onClose = useBackdropClose(true, () => {
+    if (!joining) close();
+  });
+
+  function confirm() {
+    setError(false);
+    startJoining(async () => {
+      try {
+        await joinGym(gym.slug, new FormData());
+      } catch (error) {
+        unstable_rethrow(error);
+        setError(true);
+      }
+    });
+  }
+
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="xs" aria-labelledby={titleId}>
+      <DialogTitle id={titleId}>Join {gym.name}?</DialogTitle>
+      <DialogContent>
+        <Typography variant="body">Your climber profile will be added to this gym.</Typography>
+        {error && <Alert severity="error">Couldn&apos;t join the gym. Check your connection and try again.</Alert>}
+      </DialogContent>
+      <DialogActions>
+        {joining ? (
+          <DisabledReason reason="Joining the gym">
+            <Button disabled>Cancel</Button>
+          </DisabledReason>
+        ) : <Button autoFocus onClick={close}>Cancel</Button>}
+        <Button variant="contained" loading={joining} onClick={confirm}>Join gym</Button>
+      </DialogActions>
+    </Dialog>
   );
 }

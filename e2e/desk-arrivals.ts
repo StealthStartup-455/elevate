@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 // The desk's arrival toasts and Arrivals list (#225).
 
-/** The top-right toast for this climber. */
+/** The arrival notice for this climber. */
 export function arrivalToast(desk: Page, name: string) {
   return desk.getByRole("status").filter({ hasText: name });
 }
