@@ -18,6 +18,7 @@ import Typography from "@mui/material/Typography";
 import { useActionState } from "react";
 import { formatDate } from "@/features/climbers/format";
 import type { EmergencyContact } from "@/features/climbers/emergency-contact";
+import { formatPhone } from "@/features/climbers/phone";
 import { submitWaiver, type WaiverFormState } from "../actions";
 import type { WaiverTemplateView } from "../queries";
 import SignaturePad from "./SignaturePad";
@@ -126,7 +127,8 @@ export default function WaiverForm({ template, climber, expired, expiresWhen, em
       <Card>
         <CardContent>
           <FormControl component="fieldset" error={Boolean(errors.clauses)} required>
-            <FormLabel component="legend">
+            {/* A heading, so not the label grey, which reads as disabled (#302). */}
+            <FormLabel component="legend" sx={{ "&:not(.Mui-error)": { color: "text.primary" } }}>
               <Typography variant="cardTitle" component="span">
                 Tick each rule to agree
               </Typography>
@@ -170,7 +172,7 @@ export default function WaiverForm({ template, climber, expired, expiresWhen, em
             type="tel"
             required
             fullWidth
-            defaultValue={values?.emergencyContactPhone ?? emergencyContact?.emergencyContactPhone}
+            defaultValue={formatPhone(values?.emergencyContactPhone ?? emergencyContact?.emergencyContactPhone ?? "")}
             error={Boolean(errors.emergencyContactPhone)}
             helperText={errors.emergencyContactPhone}
             slotProps={{ htmlInput: { autoComplete: "off", inputMode: "tel" } }}

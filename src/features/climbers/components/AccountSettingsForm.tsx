@@ -6,6 +6,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useActionState } from "react";
 import DisabledReason from "@/components/ui/DisabledReason";
+import { formatPhone } from "../phone";
 import type { AccountProfile, AccountProfileState } from "../profile";
 import { updateAccountProfile } from "../profile-actions";
 import EmergencyContactFields from "./EmergencyContactFields";
@@ -38,7 +39,7 @@ export default function AccountSettingsForm({ profile }: { profile: AccountProfi
           type={name === "phone" ? "tel" : "text"}
           required
           fullWidth
-          defaultValue={values[name]}
+          defaultValue={name === "phone" ? formatPhone(values.phone) : values[name]}
           error={Boolean(state.errors?.[name])}
           helperText={state.errors?.[name]}
         />
