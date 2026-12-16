@@ -16,4 +16,4 @@
   - It is in `fuzzy.ts`, so the manual check-in search, Customers search and the Check-in table all get it.
 - **Gotchas:** Matching is looser, so more partial names match ("mar" also finds Mary). Every word of the search still has to match. The seed has no Geoff or Jeff: add them at the desk to try it.
 - **Open follow-ups:** None.
-- **Verification:** `npx tsc --noEmit` and `npm run lint` clean; `npx vitest run` 747 passed, 2 todo (before the #63 tests were added the todo count was 2 more); `npm run build` passed on retry after the known Next.js security notice (#283). Tried by hand in the running app with Geoff, Jeff, Katherine Smyth and Robert: jeff, geoff, kathryn smith, bob, kate and zach all found the right people, and "jeff smith" and "zzz" found nothing.
+- **Verification:** `npx tsc --noEmit` and `npm run lint` clean; `npx vitest run` 747 passed (76 files); `npm run build` passed on retry after the known Next.js security notice (#283). Tried by hand in the running app with Geoff, Jeff, Katherine Smyth and Robert: jeff, geoff, kathryn smith, bob, kate and zach all found the right people, and "jeff smith" and "zzz" found nothing.
