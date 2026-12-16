@@ -27,6 +27,9 @@ test("the Check-in page lists today's check-ins with badge, waiver and message",
   expect(await rows.count()).toBeGreaterThan(1);
   expect(await rows.count()).toBeLessThanOrEqual(26);
   await expect(table(page).getByText("Member").first()).toBeVisible();
+  // Their membership now, apart from the badge they got in with (#257).
+  await expect(table(page).getByRole("columnheader", { name: "Membership" })).toBeVisible();
+  await expect(table(page).getByText(/Active|Expired|Paused|Revoked|No membership/).first()).toBeVisible();
   await expect(table(page).getByText(/Nothing to note|First visit/).first()).toBeVisible();
   await expect(main(page).getByText(/^1–\d+ of \d+$/)).toBeVisible();
 });

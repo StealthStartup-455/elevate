@@ -161,6 +161,7 @@ async function DayTable({ searchParams }: { searchParams: SearchParams }) {
     waiver: r.waiver,
     waiverStatus: r.waiverStatus,
     message: r.message,
+    membership: r.membership,
     labels: r.labels,
   }));
   const count = checkIns(desk.total);

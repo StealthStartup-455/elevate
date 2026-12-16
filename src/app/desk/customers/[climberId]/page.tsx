@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import PageFrame, { PageHeader } from "@/components/ui/PageFrame";
-import StatusPill, { type Status } from "@/components/ui/StatusPill";
+import StatusPill from "@/components/ui/StatusPill";
 import { isManager, requireStaff } from "@/features/auth/staff";
 import CustomersBackLink from "@/features/climbers/components/CustomersBackLink";
 import ClimberDetails from "@/features/climbers/components/ClimberDetails";
@@ -17,22 +17,15 @@ import RemoveClimber from "@/features/climbers/components/RemoveClimber";
 import RevokeMembership from "@/features/climbers/components/RevokeMembership";
 import WaiverStep from "@/features/climbers/components/WaiverStep";
 import { membershipDateLine, revokedLine } from "@/features/climbers/format";
+import { MEMBERSHIP_PILL } from "@/features/climbers/membership-cell";
 import { getClimber } from "@/features/climbers/queries";
 import { getStaffCustomerDetails } from "@/features/climbers/profile-queries";
 import CustomerNotes from "@/features/climbers/components/CustomerNotes";
-import type { MembershipStatus } from "@/features/climbers/types";
 import ClimberLabels from "@/features/labels/components/ClimberLabels";
 import { getClimberLabels } from "@/features/labels/queries";
 import { getMembershipRevoke } from "@/features/pos/revoke";
 import { getGymById } from "@/lib/gym";
 import { getStaffWaiverPanel } from "@/features/waivers/queries";
-
-const MEMBERSHIP: Record<MembershipStatus, { status: Status; label: string }> = {
-  active: { status: "ok", label: "Active" },
-  paused: { status: "warn", label: "Paused" },
-  expired: { status: "bad", label: "Expired" },
-  none: { status: "neutral", label: "No membership" },
-};
 
 export default function ClimberPage({
   params,
@@ -85,7 +78,7 @@ async function ClimberCard({
   const canRevoke = manager && (climber.membershipStatus === "active" || climber.membershipStatus === "paused");
   // Why it was revoked, for staff only (#241); getClimber leaves it out because /me reads it too.
   const revoked = gym ? await getMembershipRevoke(gym, climber) : null;
-  const membership = MEMBERSHIP[climber.membershipStatus];
+  const membership = MEMBERSHIP_PILL[climber.membershipStatus];
   const membershipLine = revoked
     ? revokedLine(revoked)
     : membershipDateLine(climber.membershipStatus, climber.membershipRenewsOn, climber.membershipRecurring);

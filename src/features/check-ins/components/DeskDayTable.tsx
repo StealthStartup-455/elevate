@@ -18,6 +18,7 @@ import NextLink from "next/link";
 import { useState } from "react";
 import DisabledReason from "@/components/ui/DisabledReason";
 import StatusPill, { type Status } from "@/components/ui/StatusPill";
+import type { MembershipCell } from "@/features/climbers/membership-cell";
 import type { WaiverStatus } from "@/features/climbers/types";
 import LabelChips from "@/features/labels/components/LabelChips";
 import type { LabelView } from "@/features/labels/types";
@@ -38,6 +39,8 @@ export type DeskTableRow = {
   waiver: Label;
   waiverStatus: WaiverStatus;
   message: Label;
+  /** Their membership now (#257). */
+  membership: MembershipCell;
   /** Staff labels (#157), shown beside the name. */
   labels: LabelView[];
 };
@@ -145,7 +148,7 @@ function ArrivalTableRow({ row, selected }: { row: DeskArrivalRow; selected: boo
       <TableCell sx={{ whiteSpace: "nowrap" }}>
         <StatusPill status={row.blocked ? "bad" : "ok"} label={row.label} />
       </TableCell>
-      <TableCell colSpan={2}>
+      <TableCell colSpan={3}>
         {row.blocked ? (
           <div className="flex flex-col gap-1">
             <Typography variant="body" component="span" sx={{ color: "error.main", fontWeight: 600 }}>
@@ -236,6 +239,7 @@ export default function DeskDayTable({
               <TableCell>Time</TableCell>
               <TableCell>Climber</TableCell>
               <TableCell>Badge</TableCell>
+              <TableCell>Membership</TableCell>
               <TableCell>Waiver</TableCell>
               <TableCell>Message</TableCell>
               <TableCell align="right">
@@ -262,6 +266,14 @@ export default function DeskDayTable({
                   <BadgePill badge={row.badge} />
                 </TableCell>
                 <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  <StatusPill status={row.membership.status} label={row.membership.label} />
+                  {row.membership.line && (
+                    <Typography variant="secondary" component="span" sx={{ display: "block" }}>
+                      {row.membership.line}
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
                   {/* Valid and Expired are text-only here, as requested (STYLE_GUIDE.md). */}
                   <StatusPill
                     status={PILL[row.waiver.tone]}
@@ -279,7 +291,7 @@ export default function DeskDayTable({
             ))}
             {shown.length === 0 && shownArrivals.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6}>
+                <TableCell colSpan={7}>
                   <Typography variant="secondary" sx={{ py: 3 }}>
                     {rows.length === 0 && arrivals.length === 0
                       ? "No check-ins on this day."

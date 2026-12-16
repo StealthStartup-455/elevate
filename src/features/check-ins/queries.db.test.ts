@@ -68,6 +68,8 @@ async function clearGym(id: string) {
   const where = { where: { gymId: id } };
   await db.checkIn.deleteMany(where);
   await db.pass.deleteMany(where);
+  // Staff who revoked a pass; the pass goes first.
+  await db.staff.deleteMany(where);
   await db.waiver.deleteMany(where);
   // Labels point at climbers, so they go first.
   await db.climberLabel.deleteMany(where);
@@ -347,6 +349,28 @@ describe("getDeskDay", () => {
       badge: "PUNCH_CARD",
       message: { text: "Last visit on the card", tone: "warning" },
     });
+  });
+
+  it("shows each climber's membership as it is now, not the pass they got in with", async () => {
+    const active = await climber("Mia", "Active");
+    const none = await climber("Nico", "Nopass", { member: false });
+    const revoked = await climber("Rae", "Revoked", { member: false });
+    const lapsed = await climber("Lou", "Lapsed", { member: false });
+    const staff = await db.staff.create({ data: { gymId, authUserId: crypto.randomUUID(), name: "Clinton" } });
+    const ended = new Date(Date.now() - 2 * DAY_MS);
+    const pass = { gymId, kind: "MEMBERSHIP" as const, startsAt: at("2026-01-01T00:00:00Z"), expiresAt: ended };
+    await db.pass.create({
+      data: { ...pass, climberId: revoked, revokedAt: ended, revokeReason: "Couldn't pay", revokedById: staff.id },
+    });
+    await db.pass.create({ data: { ...pass, climberId: lapsed } });
+    for (const id of [active, none, revoked, lapsed]) await checkIn(id, "2026-10-20T19:00:00Z");
+
+    const day = await getDeskDay({ date: DAY });
+    const byName = new Map(day.rows.map((r) => [r.firstName, r.membership]));
+    expect(byName.get("Mia")).toMatchObject({ status: "ok", label: "Active", line: expect.stringMatching(/^Runs until /) });
+    expect(byName.get("Nico")).toEqual({ status: "neutral", label: "No membership", line: null });
+    expect(byName.get("Rae")).toMatchObject({ status: "bad", label: "Revoked", line: expect.stringMatching(/^Ended /) });
+    expect(byName.get("Lou")).toMatchObject({ status: "bad", label: "Expired", line: expect.stringMatching(/^Ended /) });
   });
 
   it("shows the waiver as it is now", async () => {
