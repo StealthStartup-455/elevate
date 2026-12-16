@@ -37,10 +37,31 @@ describe("fuzzyScore", () => {
     expect(fuzzyScore(name, "newman")).toBeGreaterThan(fuzzyScore(name, "newmn"));
   });
 
-  // Known gap from the Oct 17 app review (proposal item D2): names that sound
-  // alike but are spelled differently don't match yet. Jeff and Geoff is the
-  // example from our front desk interview. Turn these into real tests when
-  // sound-alike matching is added.
-  it.todo("matches a name that sounds the same (jeff finds Geoff)");
-  it.todo("matches common nicknames (kate finds Katherine)");
+  it("matches a name that sounds the same (jeff finds Geoff)", () => {
+    expect(fuzzyScore("Geoff Tremblay", "jeff")).toBeGreaterThan(0);
+    expect(fuzzyScore("Jeff Wendellson", "geoff")).toBeGreaterThan(0);
+    expect(fuzzyScore("Katherine Smyth", "kathryn smith")).toBeGreaterThan(0);
+  });
+
+  it("matches the start of a name that sounds the same while typing", () => {
+    expect(fuzzyScore("Geoff Tremblay", "jef")).toBeGreaterThan(0);
+  });
+
+  it("matches common nicknames both ways (bob finds Robert)", () => {
+    expect(fuzzyScore("Robert Lee", "bob")).toBeGreaterThan(0);
+    expect(fuzzyScore("Bobby Lee", "robert")).toBeGreaterThan(0);
+    expect(fuzzyScore("Katherine Smyth", "kate")).toBeGreaterThan(0);
+    expect(fuzzyScore("Elizabeth Park", "liz park")).toBeGreaterThan(0);
+  });
+
+  it("still needs every word to match, and names that sound different don't", () => {
+    expect(fuzzyScore("Geoff Tremblay", "jeff smith")).toBe(0);
+    expect(fuzzyScore("Robert Lee", "mark")).toBe(0);
+    expect(fuzzyScore("Jamie Chen", "bob")).toBe(0);
+  });
+
+  it("ranks the exact spelling above a sound-alike or nickname", () => {
+    expect(fuzzyScore("Jeff Wendellson", "jeff")).toBeGreaterThan(fuzzyScore("Geoff Tremblay", "jeff"));
+    expect(fuzzyScore("Bob Lee", "bob")).toBeGreaterThan(fuzzyScore("Robert Lee", "bob"));
+  });
 });

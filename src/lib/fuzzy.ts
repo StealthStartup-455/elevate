@@ -36,11 +36,111 @@ function withinOneEdit(a: string, b: string): boolean {
   return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 
+// Common nicknames. Every name in a row is treated as the same person, so
+// "bob" finds Robert and "robert" finds Bobby (#63). Names that could be
+// short for several different people are left out on purpose.
+const NICKNAME_GROUPS = [
+  "robert rob robbie bob bobby bert",
+  "william will willy billy bill",
+  "richard rick ricky dick rich",
+  "james jim jimmy jamie jimbo",
+  "john johnny jack jon",
+  "michael mike mikey mick",
+  "thomas tom tommy",
+  "edward ed eddie ted teddy ned",
+  "david dave davey",
+  "daniel dan danny",
+  "matthew matt matty",
+  "christopher chris topher kit",
+  "anthony tony",
+  "joseph joe joey",
+  "samuel sam sammy",
+  "benjamin ben benny benji",
+  "nicholas nick nicky",
+  "alexander alex xander sandy",
+  "andrew andy drew",
+  "steven stephen steve stevie",
+  "charles charlie chuck chas",
+  "elizabeth liz lizzie beth betty eliza libby",
+  "katherine kathryn catherine kate katie kathy cathy kat katy",
+  "margaret maggie meg peggy marge",
+  "jennifer jen jenny",
+  "rebecca becca becky",
+  "patricia pat patty trish tricia",
+  "susan sue suzy susie",
+  "deborah debbie deb debra",
+  "abigail abby abbie",
+  "victoria vicky vicki tori",
+  "alexandra alexa lexi sandra",
+  "jeffrey jeff geoffrey geoff",
+  "gregory greg",
+  "timothy tim timmy",
+  "jonathan jon jonny",
+  "zachary zach zack",
+  "joshua josh",
+  "nathaniel nathan nate nat",
+  "frederick fred freddie",
+  "henry harry hank",
+  "theodore theo ted teddy",
+];
+
+const NICKNAMES = new Map<string, Set<string>>();
+for (const group of NICKNAME_GROUPS) {
+  const names = group.split(" ");
+  for (const name of names) {
+    const set = NICKNAMES.get(name) ?? new Set<string>();
+    for (const other of names) set.add(other);
+    NICKNAMES.set(name, set);
+  }
+}
+
+// A rough "how it sounds" code for an already normalized word: spellings that
+// sound alike give the same code (jeff/geoff, kathryn/katherine,
+// smith/smyth). Vowels after the first letter are dropped. Not a real
+// phonetic algorithm, only enough for names at a front desk.
+function soundKey(word: string): string {
+  let w = word.replace(/[^a-z]/g, "");
+  w = w
+    .replace(/^kn/, "n")
+    .replace(/^wr/, "r")
+    .replace(/^x/, "s")
+    .replace(/ph/g, "f")
+    .replace(/ck/g, "k")
+    .replace(/sch/g, "sk")
+    .replace(/tch/g, "ch")
+    .replace(/[cs]h/g, "x")
+    .replace(/th/g, "t")
+    .replace(/wh/g, "w")
+    .replace(/gh/g, "")
+    .replace(/c(?=[eiy])/g, "s")
+    .replace(/g(?=[eiy])/g, "j")
+    .replace(/[cq]/g, "k")
+    .replace(/z/g, "s");
+  const first = w[0] ?? "";
+  const rest = w.slice(1).replace(/[aeiouyh]/g, "");
+  return (first + rest).replace(/(.)\1+/g, "$1");
+}
+
+// Does `term` sound like, or is it a nickname of, one of `words`? Typing the
+// start of a name works too once the code has 3+ letters ("jef" finds Geoff).
+function soundsLike(words: string[], term: string): boolean {
+  if (term.length < 3 || /\d/.test(term)) return false;
+  const nicknames = NICKNAMES.get(term);
+  const key = soundKey(term);
+  return words.some((word) => {
+    if (nicknames?.has(word)) return true;
+    const wordKey = soundKey(word);
+    if (key.length < 2 || wordKey.length < 2) return false;
+    return key === wordKey || (key.length >= 3 && wordKey.startsWith(key));
+  });
+}
+
 /**
  * How well `query` matches `text`: 0 for no match, higher is better.
  * Every word in the query has to match somewhere in the text, in any order.
  * A word matches as a substring, as letters in order, or (for 4+ letters)
- * with one typo against a word in the text.
+ * with one typo against a word in the text. Failing those, a word also
+ * matches a name that sounds the same or is a common nickname of it.
  */
 export function fuzzyScore(text: string, query: string): number {
   const haystack = normalize(text);
@@ -64,6 +164,9 @@ export function fuzzyScore(text: string, query: string): number {
         }
       }
     }
+    // Last resort, so it always ranks below a spelling match: sounds the same
+    // or is a nickname (#63).
+    if (best === 0 && soundsLike(words, term)) best = term.length * 1.5;
     if (best === 0) return 0;
     total += best;
   }

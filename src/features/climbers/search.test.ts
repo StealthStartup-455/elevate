@@ -38,6 +38,18 @@ describe("climber search", () => {
     expect(bestMatches(many, "90000012", 8)[0]?.studentId).toBe("V90000012");
   });
 
+  it("finds sound-alike names and nicknames, exact spelling first (#63)", () => {
+    const people = [
+      { id: "g", name: "Geoff Tremblay", phone: "" },
+      { id: "j", name: "Jeff Wendellson", phone: "" },
+      { id: "k", name: "Katherine Smyth", phone: "" },
+      { id: "r", name: "Robert Nguyen", phone: "" },
+    ];
+    expect(bestMatches(people, "jeff", 8).map((r) => r.id)).toEqual(["j", "g"]);
+    expect(bestMatches(people, "kathryn smith", 8).map((r) => r.id)).toEqual(["k"]);
+    expect(bestMatches(people, "bob", 8).map((r) => r.id)).toEqual(["r"]);
+  });
+
   it("returns nothing for an empty search and caps the results", () => {
     expect(bestMatches(rows, "  ", 8)).toEqual([]);
     expect(bestMatches(rows, "jamie", 1)).toHaveLength(1);
