@@ -5,7 +5,10 @@ import { Suspense } from "react";
 import PageFrame from "@/components/ui/PageFrame";
 import ClimberTable from "@/features/climbers/components/ClimberTable";
 import LinkButton from "@/features/climbers/components/LinkButton";
+import { membershipCell } from "@/features/climbers/membership-cell";
 import { listClimbers } from "@/features/climbers/queries";
+import { getStaffContext } from "@/features/auth/staff";
+import { getRevokedClimberIds } from "@/features/pos/revoke";
 
 export default function ClimbersPage() {
   return (
@@ -19,6 +22,14 @@ export default function ClimbersPage() {
 
 async function ClimberList() {
   const climbers = await listClimbers();
+  // An ended membership staff revoked says "Revoked", not "Expired" (#241, #257).
+  const staff = await getStaffContext();
+  const revoked = staff
+    ? await getRevokedClimberIds(
+        staff.gymId,
+        climbers.filter((c) => c.membershipStatus === "expired").map((c) => c.id),
+      )
+    : new Set<string>();
 
   return (
     <Card variant="outlined" sx={{ borderRadius: 3 }}>
@@ -33,6 +44,12 @@ async function ClimberList() {
             phone: c.phone,
             dateOfBirth: c.dateOfBirth,
             waiverStatus: c.waiverStatus,
+            membership: membershipCell(
+              c.membershipStatus,
+              c.membershipRenewsOn,
+              c.membershipRecurring,
+              revoked.has(c.id),
+            ),
           }))}
         />
       </CardContent>

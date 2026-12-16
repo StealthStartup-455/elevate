@@ -2,7 +2,9 @@ import { connection } from "next/server";
 import { ensureDemoDay } from "./demo-day";
 import { isDemoEmployeeCheckIn } from "./demo-examples";
 import { getStaffContext, requireStaff } from "@/features/auth/staff";
+import { membershipCell, type MembershipCell } from "@/features/climbers/membership-cell";
 import { getClimberStatuses } from "@/features/climbers/queries";
+import { getRevokedClimberIds } from "@/features/pos/revoke";
 import type { WaiverSummary } from "@/features/climbers/status";
 import type { WaiverStatus } from "@/features/climbers/types";
 import { getLabelsForClimbers } from "@/features/labels/queries";
@@ -43,6 +45,8 @@ export type DeskRow = {
   /** Its status, for the pill's icon (not worked out from the label's words). */
   waiverStatus: WaiverStatus;
   message: Label;
+  /** Their membership now (#257): not how they got in (badge), whether it is still good. */
+  membership: MembershipCell;
   /** Their staff labels now (#157), A to Z. */
   labels: LabelView[];
 };
@@ -149,6 +153,9 @@ export async function getDeskDay(
       ])
     : [new Map(), [], [], new Map<string, LabelView[]>()];
 
+  // Which ended memberships staff revoked, so the column says "Revoked" (#257).
+  const expiredIds = ids.filter((id) => statuses.get(id)?.membershipStatus === "expired");
+  const revokedIds = await getRevokedClimberIds(gym.id, expiredIds);
   const visitsBy = new Map(visits.map((v) => [v.climberId, v]));
   const rows = checkIns.map((c): DeskRow => {
     const status = statuses.get(c.climberId);
@@ -179,6 +186,12 @@ export async function getDeskDay(
         firstVisit: v?._min.checkedInAt?.getTime() === time,
         latestVisit: v?._max.checkedInAt?.getTime() === time,
       }),
+      membership: membershipCell(
+        status?.membershipStatus ?? "none",
+        status?.membershipRenewsOn,
+        status?.membershipRecurring,
+        revokedIds.has(c.climberId),
+      ),
       labels: labels.get(c.climberId) ?? [],
     };
   });

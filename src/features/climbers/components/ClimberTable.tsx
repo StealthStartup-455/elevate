@@ -16,6 +16,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import DisabledReason from "@/components/ui/DisabledReason";
+import StatusPill from "@/components/ui/StatusPill";
 import {
   CUSTOMER_SORTS,
   customerListSummary,
@@ -25,6 +26,7 @@ import {
   sortCustomers,
   type CustomerSort,
 } from "../customer-list";
+import type { MembershipCell } from "../membership-cell";
 import { searchScore } from "../search";
 import type { WaiverStatus } from "../types";
 import WaiverBadge from "./WaiverBadge";
@@ -35,6 +37,7 @@ export type ClimberRow = {
   phone: string;
   dateOfBirth: string;
   waiverStatus: WaiverStatus;
+  membership: MembershipCell;
 };
 
 function PageArrow({
@@ -147,6 +150,7 @@ export default function ClimberTable({ rows }: { rows: ClimberRow[] }) {
               <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>Phone</TableCell>
               <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>Born</TableCell>
               <TableCell>Waiver</TableCell>
+              <TableCell>Membership</TableCell>
               <TableCell>
                 <span className="sr-only">Actions</span>
               </TableCell>
@@ -169,6 +173,14 @@ export default function ClimberTable({ rows }: { rows: ClimberRow[] }) {
                 <TableCell>
                   <WaiverBadge status={row.waiverStatus} />
                 </TableCell>
+                <TableCell sx={{ whiteSpace: "nowrap" }}>
+                  <StatusPill status={row.membership.status} label={row.membership.label} />
+                  {row.membership.line && (
+                    <Typography variant="secondary" component="span" sx={{ display: "block" }}>
+                      {row.membership.line}
+                    </Typography>
+                  )}
+                </TableCell>
                 <TableCell align="right">
                   {/* Opens the climber's page in the form (#89). */}
                   <MuiLink
@@ -183,7 +195,7 @@ export default function ClimberTable({ rows }: { rows: ClimberRow[] }) {
             ))}
             {visible.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5}>
+                <TableCell colSpan={6}>
                   {rows.length === 0 ? "No customers yet." : "No customers match."}
                 </TableCell>
               </TableRow>

@@ -68,6 +68,13 @@ test("a manager revokes a membership from the climber's page, with a reason, and
   await expect(page.getByText("Couldn't pay this month").first()).toContainText(/^Revoked /);
   await expect(page.getByRole("button", { name: "Revoke membership" })).toHaveCount(0);
 
+  // The Customers table says Revoked, with the day it ended (#257).
+  await page.goto("/desk/customers");
+  await page.getByRole("searchbox", { name: "Search name or phone" }).fill(last);
+  const row = page.getByRole("table", { name: "Customers" }).getByRole("row", { name: new RegExp(last) });
+  await expect(row).toContainText("Revoked");
+  await expect(row).toContainText(/Ended [A-Z][a-z]{2} \d+/);
+
   // So does the POS card.
   await page.goto(`/desk/pos?climber=${climberId}`);
   await expect(page.getByText("Couldn't pay this month").first()).toContainText(/^Revoked /);

@@ -27,3 +27,24 @@ export async function getMembershipRevoke(
     by: pass.revokedBy?.name ?? null,
   };
 }
+
+/**
+ * Which of these climbers' ended memberships were revoked by staff (#257), for
+ * the desk's tables: one query, however many climbers. Pass only climbers
+ * whose membership is expired, as getMembershipRevoke does. Staff only.
+ */
+export async function getRevokedClimberIds(gymId: string, climberIds: string[]): Promise<Set<string>> {
+  if (climberIds.length === 0) return new Set();
+  const passes = await db.pass.findMany({
+    where: {
+      gymId,
+      climberId: { in: climberIds },
+      kind: "MEMBERSHIP",
+      revokedAt: { not: null },
+      revokeReason: { not: null },
+    },
+    select: { climberId: true },
+    distinct: ["climberId"],
+  });
+  return new Set(passes.map((p) => p.climberId));
+}
