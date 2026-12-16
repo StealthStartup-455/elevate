@@ -67,7 +67,7 @@ describe("joinGym", () => {
     fake.transaction.mockImplementation(async (run) => run({
       $queryRaw: vi.fn(),
       climber: {
-        create: fake.create, findFirst: fake.findFirst, update: fake.update,
+        create: fake.create, findFirst: fake.findFirst, findMany: async () => [], update: fake.update,
       },
     }));
     fake.findFirst.mockResolvedValue(null);
@@ -103,6 +103,7 @@ describe("joinGym", () => {
     expect(fake.create).toHaveBeenCalledWith({
       data: {
         gymId: "target-gym",
+        username: "alex.climber",
         authUserId: "demo-account",
         firstName: "Alex",
         lastName: "Climber",

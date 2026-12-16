@@ -31,7 +31,7 @@ vi.mock("./session", () => ({
 }));
 vi.mock("./demo-mode", () => ({ isDemoMode: () => fake.demo }));
 vi.mock("@/lib/gym", () => ({ getGym: async () => ({ id: "demo-gym" }) }));
-vi.mock("@/lib/db", () => ({ db: { climber: { create: fake.createClimber } } }));
+vi.mock("@/lib/db", () => ({ db: { climber: { create: fake.createClimber, findMany: async () => [], findFirst: async () => null } } }));
 vi.mock("./mock-users", () => ({ DESK_USERNAME: "desk", findClimberIdByUsername: vi.fn() }));
 vi.mock("@/lib/log", () => ({ logEvent: vi.fn() }));
 vi.mock("next/navigation", () => ({

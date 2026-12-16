@@ -13,6 +13,7 @@ import { isDemoEmployeeCheckIn } from "@/features/check-ins/demo-examples";
 import { badgeFor, gymDay, rowMessage, startOfGymDay } from "@/features/check-ins/day";
 import { saveCheckIn } from "./check-in";
 import { findPossibleDuplicates, getClimber, getSavedCheckIns, searchClimbers } from "./queries";
+import { createWithUsername } from "./new-username";
 import { storedStudentId } from "./student-id";
 import { toStoredPhone } from "./phone";
 import { endOfGymDay } from "./status";
@@ -143,8 +144,9 @@ export async function joinAsCustomer(
   if (taken) return taken;
   const warning = await duplicateWarning(gym.id, parsed.value, formData, "join");
   if (warning) return warning;
-  const climber = await db.climber
-    .create({ data: { gymId: gym.id, ...toColumns(parsed.value) }, select: { id: true } })
+  const climber = await createWithUsername(gym.id, parsed.value.firstName, parsed.value.lastName, (username) =>
+    db.climber.create({ data: { gymId: gym.id, username, ...toColumns(parsed.value) }, select: { id: true } }),
+  )
     .catch((error: unknown) => {
       if (isUniqueViolation(error)) return null;
       throw error;
@@ -179,8 +181,9 @@ export async function createClimberAtDesk(
   const warning = await duplicateWarning(gymId, parsed.value, formData, "desk");
   if (warning) return warning;
   // TODO(auth): set createdByStaffId from the logged-in staff member.
-  const climber = await db.climber
-    .create({ data: { gymId, ...toColumns(parsed.value) }, select: { id: true } })
+  const climber = await createWithUsername(gymId, parsed.value.firstName, parsed.value.lastName, (username) =>
+    db.climber.create({ data: { gymId, username, ...toColumns(parsed.value) }, select: { id: true } }),
+  )
     .catch((error: unknown) => {
       if (isUniqueViolation(error)) return null;
       throw error;

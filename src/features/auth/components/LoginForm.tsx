@@ -78,8 +78,8 @@ function TestLoginsHint({ groups }: { groups: TestLoginGroup[] }) {
         Test logins
       </Typography>
       <Typography variant="caption" component="p" sx={{ mb: 2 }}>
-        Type the username in the Email box. For the demo logins the password is the same as the
-        username.
+        Type the username (or a climber&apos;s email) in the Email box. For the demo logins the password is the same
+        as what you typed.
       </Typography>
       {groups.map((group) => (
         <Box key={group.title} sx={{ mb: 3 }}>

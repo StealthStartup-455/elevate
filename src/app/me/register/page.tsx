@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import LinkArrow from "@/components/ui/LinkArrow";
 import StatusPill from "@/components/ui/StatusPill";
+import { isDemoMode } from "@/features/auth/demo-mode";
 import { getSessionClimberId } from "@/features/auth/queries";
 import LinkButton from "@/features/climbers/components/LinkButton";
 import { getClimber, hasJoinedGym } from "@/features/climbers/queries";
@@ -42,6 +43,12 @@ async function RegistrationDetails() {
                 ? "You need a current waiver before you climb."
                 : "Sign the waiver to finish getting ready to climb."}
           </Typography>
+          {isDemoMode() && (
+            <Typography variant="secondary">
+              Your demo login: <span className="font-mono">{climber.username}</span>. Type it in the Email box;
+              the password is the same.
+            </Typography>
+          )}
           {!waiverSigned && (
             <LinkButton href="/me/waiver?next=/me" size="large">
               {waiverExpired ? "Renew waiver" : "Sign waiver"}

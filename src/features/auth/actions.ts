@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { getGym } from "@/lib/gym";
-import { DESK_USERNAME, findClimberIdByUsername, MANAGER_USERNAME } from "./mock-users";
+import { DESK_USERNAME, findClimberIdByEmail, findClimberIdByUsername, MANAGER_USERNAME } from "./mock-users";
 import { logEvent } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
 import { isDemoMode } from "./demo-mode";
@@ -16,6 +16,7 @@ import { pendingGymInput } from "@/features/gyms/validate";
 import { provisionGym } from "@/features/gyms/provision";
 import { parseClimberInput } from "@/features/climbers/validate";
 import type { FormState } from "@/features/climbers/types";
+import { createWithUsername } from "@/features/climbers/new-username";
 import { storedStudentId } from "@/features/climbers/student-id";
 import { toStoredPhone } from "@/features/climbers/phone";
 import {
@@ -58,6 +59,13 @@ export async function login(
       await setDeskSession(demoStaff);
       logEvent("login_succeeded", { role: "desk", gymId: demoStaff.gymId, source: "demo_owner" });
       redirect("/desk");
+    }
+    // A demo climber can type their email instead of the username (#128). The
+    // password is the same as the username rule: the email again. Anything else
+    // carries on to the real login below.
+    if (password.trim().toLowerCase() === email) {
+      const climberId = await findClimberIdByEmail(email);
+      if (climberId) return startDemoClimberSession(climberId);
     }
   }
 
@@ -145,20 +153,23 @@ export async function signUpCustomer(
 
 async function demoCustomerSignup(signup: CustomerSignup): Promise<SignupState> {
   const gym = await getGym();
-  const climber = await db.climber.create({
-    data: {
-      gymId: gym.id,
-      authUserId: `demo-customer-${randomUUID()}`,
-      firstName: signup.profile.firstName,
-      lastName: signup.profile.lastName,
-      studentId: storedStudentId(signup.profile.studentId),
-      phone: toStoredPhone(signup.profile.phone),
-      email: signup.email,
-      dateOfBirth: new Date(`${signup.profile.dateOfBirth}T00:00:00Z`),
-      onboardingComplete: false,
-    },
-    select: { id: true },
-  }).catch((error: unknown) => {
+  const climber = await createWithUsername(gym.id, signup.profile.firstName, signup.profile.lastName, (username) =>
+    db.climber.create({
+      data: {
+        gymId: gym.id,
+        username,
+        authUserId: `demo-customer-${randomUUID()}`,
+        firstName: signup.profile.firstName,
+        lastName: signup.profile.lastName,
+        studentId: storedStudentId(signup.profile.studentId),
+        phone: toStoredPhone(signup.profile.phone),
+        email: signup.email,
+        dateOfBirth: new Date(`${signup.profile.dateOfBirth}T00:00:00Z`),
+        onboardingComplete: false,
+      },
+      select: { id: true },
+    }),
+  ).catch((error: unknown) => {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
     logEvent("signup_failed", { kind: "customer", reason: "student_id_taken" });
     return null;
@@ -223,6 +234,10 @@ async function demoLogin(username: string, rawPassword: string): Promise<LoginSt
     logEvent("login_failed", { reason: "unknown_user" });
     return { error: LOGIN_ERROR };
   }
+  return startDemoClimberSession(climberId);
+}
+
+async function startDemoClimberSession(climberId: string): Promise<never> {
   logEvent("login_succeeded", { role: "climber", climberId });
 
   // Drop a leftover desk cookie too, or this browser keeps desk access (#142).

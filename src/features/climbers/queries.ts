@@ -18,6 +18,8 @@ import type { Climber, MembershipStatus, PossibleDuplicate, WaiverStatus } from 
 
 export type Membership = {
   climberId: string;
+  /** The demo login name (#128). */
+  username: string;
   gymId: string;
   gymSlug: string;
   firstName: string;
@@ -143,6 +145,7 @@ export async function getMyMembership(): Promise<Membership> {
 
   return {
     climberId: climber.id,
+    username: climber.username,
     gymId: climber.gymId,
     gymSlug: climber.gymSlug ?? "",
     firstName: climber.firstName,

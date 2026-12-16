@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { VersionLink } from "@/components/ui/AppVersion";
 import ExploreInvite from "@/components/climber/ExploreInvite";
 import CustomerBusyness from "@/features/analytics/components/CustomerBusyness";
+import { isDemoMode } from "@/features/auth/demo-mode";
 import { getSessionClimberId } from "@/features/auth/queries";
 import ReadyToClimb from "@/features/climbers/components/ReadyToClimb";
 import { getMyMembership, hasJoinedGym } from "@/features/climbers/queries";
@@ -81,6 +82,18 @@ function Greeting({
       <Typography variant="secondary">
         Signed in as {firstName} {lastName}
       </Typography>
+      {/* Nothing else tells a new member what to type to log in (#128). */}
+      {isDemoMode() && <DemoLogin username={membership.username} />}
     </div>
+  );
+}
+
+// The demo login, for the demos and the class feedback session, where the
+// username is also the password. Real sign-in doesn't use it.
+function DemoLogin({ username }: { username: string }) {
+  return (
+    <Typography variant="secondary">
+      Your demo login: <span className="font-mono">{username}</span>
+    </Typography>
   );
 }
