@@ -18,11 +18,13 @@ function nameUsername(climber: NamedClimber): string {
   return `${climber.firstName}.${climber.lastName}`.toLowerCase().replace(/\s+/g, "");
 }
 
-// The username a climber logs in with (their password is the same). Demo
-// accounts keep theirs in externalId.
+// The username a climber logs in with (their password is the same): the one
+// stored when they were created (#128), so a name edit never changes it. Rows
+// made outside the app have none yet, so those fall back to the name.
 export function usernameFor(
-  climber: NamedClimber & { externalId: string | null },
+  climber: NamedClimber & { externalId: string | null; username?: string | null },
 ): string {
+  if (climber.username) return climber.username;
   return climber.externalId?.startsWith(DEMO_USERNAME_PREFIX)
     ? climber.externalId
     : nameUsername(climber);
@@ -35,9 +37,30 @@ export async function findClimberIdByUsername(
 ): Promise<string | undefined> {
   const wanted = username.trim().toLowerCase();
   const gym = await getGym();
-  const climbers = await db.climber.findMany({
-    where: { gymId: gym.id },
+  const stored = await db.climber.findFirst({
+    where: { gymId: gym.id, username: wanted },
+    select: { id: true },
+  });
+  if (stored) return stored.id;
+  // Rows with no stored username (made outside the app) still log in by name.
+  const unnamed = await db.climber.findMany({
+    where: { gymId: gym.id, username: null },
     select: { id: true, firstName: true, lastName: true, externalId: true },
   });
-  return climbers.find((c) => usernameFor(c) === wanted)?.id;
+  return unnamed.find((c) => usernameFor(c) === wanted)?.id;
+}
+
+// The climber's id for an email, in demo mode only, and only when exactly one
+// climber in the gym has it. A parent and child can share an email, and the
+// login must not guess between them.
+export async function findClimberIdByEmail(email: string): Promise<string | undefined> {
+  const wanted = email.trim().toLowerCase();
+  if (!wanted) return undefined;
+  const gym = await getGym();
+  const matches = await db.climber.findMany({
+    where: { gymId: gym.id, email: { equals: wanted, mode: "insensitive" } },
+    select: { id: true },
+    take: 2,
+  });
+  return matches.length === 1 ? matches[0].id : undefined;
 }

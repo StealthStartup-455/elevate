@@ -23,7 +23,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_GYM_SLUG } from "../src/lib/gym";
 import { db } from "../src/lib/db";
-import { DEMO_ACCOUNTS } from "../src/features/climbers/demo-accounts";
+import { DEMO_ACCOUNTS, DEMO_USERNAME_PREFIX } from "../src/features/climbers/demo-accounts";
+import { pickUsername } from "../src/features/climbers/username";
 import { hashWaiver } from "../src/features/waivers/hash";
 import { SAMPLE_WAIVER } from "../src/features/waivers/sample-waiver";
 import { randomStudentId } from "../src/features/climbers/student-id";
@@ -353,6 +354,15 @@ async function main() {
         used.add(id);
         return id;
       };
+      // Stored demo logins (#128): a demo account's own name, or first.last
+      // with a number added on a clash (two seeded "Jamie Brown"s each log in).
+      const usernames = new Set<string>(all.flatMap((c) => (c.externalId?.startsWith(DEMO_USERNAME_PREFIX) ? [c.externalId] : [])));
+      const usernameFor = (c: SeedClimber) => {
+        if (c.externalId?.startsWith(DEMO_USERNAME_PREFIX)) return c.externalId;
+        const name = pickUsername(c.firstName, c.lastName, usernames);
+        usernames.add(name);
+        return name;
+      };
       for (const [i, c] of all.entries()) {
         const n = c.externalId ? numberOf(c.externalId) || i + 1 : i + 1;
         const climber = await tx.climber.create({
@@ -360,6 +370,7 @@ async function main() {
             gymId: gym.id,
             firstName: c.firstName,
             lastName: c.lastName,
+            username: usernameFor(c),
             studentId: studentIdFor(c),
             phone: c.phone,
             email: c.email,

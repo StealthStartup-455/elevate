@@ -133,6 +133,7 @@ Email and password live in Supabase Auth, not here.
 | `createdByStaffId` | text | no | Who added them. Empty means they signed up themselves |
 | `onboardingComplete` | boolean | yes | `false` only while a demo customer must still choose the demo gym |
 | `studentId` | text | no | `V` and 8 digits, like `V00946178`. The barcode holds it. Unique per gym when set; null for a non-student (#245) |
+| `username` | text | no | The demo login name: plain lowercase ASCII (`riley.haverford`, a number added on a clash: `riley.haverford2`), unique per gym. Set when the climber is created; a name edit never changes it (#128). Null only on rows made outside the app; the app then falls back to the name |
 | `externalId` | text | no | Their id in Redpoint or Rock Gym Pro. Unique per gym |
 
 Searchable by phone, email and last name within a gym.

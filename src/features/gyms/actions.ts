@@ -16,6 +16,7 @@ import {
   setDeskSession,
   setSession,
 } from "@/features/auth/session";
+import { nextUsername } from "@/features/climbers/new-username";
 import { storedStudentId } from "@/features/climbers/student-id";
 import { toStoredPhone } from "@/features/climbers/phone";
 import { db } from "@/lib/db";
@@ -180,6 +181,7 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
         : tx.climber.create({
             data: {
               gymId: gym.id,
+              username: await nextUsername(tx, gym.id, source.firstName, source.lastName),
               authUserId,
               firstName: source.firstName,
               lastName: source.lastName,
@@ -215,6 +217,7 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
     return tx.climber.create({
       data: {
         gymId: gym.id,
+        username: await nextUsername(tx, gym.id, profile.firstName, profile.lastName),
         authUserId: user.authUserId,
         firstName: profile.firstName,
         lastName: profile.lastName,
