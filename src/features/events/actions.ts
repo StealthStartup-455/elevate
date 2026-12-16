@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getSessionClimberId } from "@/features/auth/queries";
 import { isManager, requireStaff } from "@/features/auth/staff";
+import { searchClimbers } from "@/features/climbers/queries";
 import { getMyGym } from "@/features/purchase/queries";
 import { db } from "@/lib/db";
 import { logEvent } from "@/lib/log";
@@ -39,14 +40,60 @@ function refreshCalendarPages() {
 
 // Climbers: class sign-up.
 
-type SignUpOutcome = "booked" | "already" | "not_found" | "canceled" | "started" | "full";
+type SignUpOutcome = "booked" | "already" | "not_found" | "canceled" | "started" | "full" | "no_climber";
 
 const SIGN_UP_MESSAGE: Record<Exclude<SignUpOutcome, "booked" | "already">, string> = {
   not_found: "That class isn't on the schedule any more.",
   canceled: "That class was canceled.",
   started: "That class has already started.",
   full: "That class is full.",
+  no_climber: "That climber isn't at this gym.",
 };
+
+/**
+ * Gives the climber a place in the class, in the gym's own classes only. One rule
+ * for the climber's own sign-up and for staff adding someone (#267): a canceled
+ * class takes nobody, nobody is added twice, a place is never given past capacity,
+ * and an earlier cancelled place is taken back. Climbers can't sign up once a class
+ * has started (`refuseStarted`); staff can still fix who was there afterwards.
+ */
+async function takePlace(
+  gymId: string,
+  classId: string,
+  climberId: string,
+  { refuseStarted, now }: { refuseStarted: boolean; now: Date },
+): Promise<SignUpOutcome> {
+  return db.$transaction(async (tx): Promise<SignUpOutcome> => {
+    // Lock the class row, so two people can't both take the last place:
+    // the second waits here, then counts the first one's booking.
+    const [found] = await tx.$queryRaw<{ capacity: number; startsAt: Date; canceledAt: Date | null }[]>`
+      SELECT "capacity", "startsAt", "canceledAt" FROM "GymClass"
+      WHERE "id" = ${classId} AND "gymId" = ${gymId}
+      FOR UPDATE`;
+    if (!found) return "not_found";
+    if (found.canceledAt) return "canceled";
+    if (refuseStarted && found.startsAt <= now) return "started";
+    if (!refuseStarted && !(await tx.climber.findFirst({ where: { id: climberId, gymId }, select: { id: true } }))) {
+      return "no_climber";
+    }
+    const existing = await tx.classBooking.findUnique({
+      where: { classId_climberId: { classId, climberId } },
+      select: { canceledAt: true },
+    });
+    if (existing && !existing.canceledAt) return "already";
+    const booked = await tx.classBooking.count({ where: { classId, gymId, canceledAt: null } });
+    if (booked >= found.capacity) return "full";
+    if (existing) {
+      await tx.classBooking.update({
+        where: { classId_climberId: { classId, climberId } },
+        data: { canceledAt: null },
+      });
+    } else {
+      await tx.classBooking.create({ data: { gymId, classId, climberId } });
+    }
+    return "booked";
+  });
+}
 
 /**
  * Signs the climber up for a class, if there's a place. Free for now. Signing
@@ -59,34 +106,7 @@ export async function signUpForClass(classId: string): Promise<CalendarResult> {
   const gym = await getMyGym();
   if (!gym) return { ok: false, message: "Log in to sign up for a class." };
 
-  const now = new Date();
-  const outcome = await db.$transaction(async (tx): Promise<SignUpOutcome> => {
-    // Lock the class row, so two climbers can't both take the last place:
-    // the second waits here, then counts the first one's booking.
-    const [found] = await tx.$queryRaw<{ capacity: number; startsAt: Date; canceledAt: Date | null }[]>`
-      SELECT "capacity", "startsAt", "canceledAt" FROM "GymClass"
-      WHERE "id" = ${classId} AND "gymId" = ${gym.id}
-      FOR UPDATE`;
-    if (!found) return "not_found";
-    if (found.canceledAt) return "canceled";
-    if (found.startsAt <= now) return "started";
-    const existing = await tx.classBooking.findUnique({
-      where: { classId_climberId: { classId, climberId } },
-      select: { canceledAt: true },
-    });
-    if (existing && !existing.canceledAt) return "already";
-    const booked = await tx.classBooking.count({ where: { classId, gymId: gym.id, canceledAt: null } });
-    if (booked >= found.capacity) return "full";
-    if (existing) {
-      await tx.classBooking.update({
-        where: { classId_climberId: { classId, climberId } },
-        data: { canceledAt: null },
-      });
-    } else {
-      await tx.classBooking.create({ data: { gymId: gym.id, classId, climberId } });
-    }
-    return "booked";
-  });
+  const outcome = await takePlace(gym.id, classId, climberId, { refuseStarted: true, now: new Date() });
 
   if (outcome === "booked" || outcome === "already") {
     if (outcome === "booked") logEvent("class_booked", { gymId: gym.id, classId, climberId });
@@ -278,6 +298,63 @@ export async function addClass(input: ClassSessionInput): Promise<CalendarResult
     select: { id: true },
   });
   logEvent("class_added", { gymId: gym.id, id, classTypeId: type.id });
+  refreshCalendarPages();
+  return { ok: true };
+}
+
+/** Someone staff can add to a class: enough to tell two people with the same name apart. */
+export type ClassAttendeeCandidate = { id: string; name: string; phone: string; dateOfBirth: string };
+
+const MAX_CANDIDATES = 8;
+
+/**
+ * Finds climbers at the staff member's gym to add to a class (#267): the same
+ * forgiving search as manual check in. Staff only.
+ */
+export async function findClassAttendeeCandidates(query: string): Promise<ClassAttendeeCandidate[]> {
+  const climbers = await searchClimbers(String(query ?? ""), MAX_CANDIDATES);
+  return climbers.map((c) => ({
+    id: c.id,
+    name: `${c.firstName} ${c.lastName}`,
+    phone: c.phone,
+    dateOfBirth: c.dateOfBirth,
+  }));
+}
+
+/**
+ * Staff add someone to a class from the desk calendar (#267), desk staff and
+ * managers alike: signing someone in is front desk work. The same rules as
+ * the climber's own sign-up (capacity, no repeats), except that a class which
+ * has started can still be corrected. A canceled class takes nobody.
+ */
+export async function addClassAttendee(classId: string, climberId: string): Promise<CalendarResult> {
+  const gym = await staffGym();
+  if (!gym) return LOG_IN_AGAIN;
+  if (!UUID.test(String(classId))) return { ok: false, message: SIGN_UP_MESSAGE.not_found };
+  if (!UUID.test(String(climberId))) return { ok: false, message: SIGN_UP_MESSAGE.no_climber };
+  const outcome = await takePlace(gym.id, classId, climberId, { refuseStarted: false, now: new Date() });
+  if (outcome === "booked") logEvent("class_attendee_added", { gymId: gym.id, classId, climberId });
+  else if (outcome !== "already") logEvent("class_attendee_refused", { gymId: gym.id, classId, climberId, reason: outcome });
+  refreshCalendarPages();
+  if (outcome === "booked" || outcome === "already") return { ok: true };
+  return { ok: false, message: SIGN_UP_MESSAGE[outcome] };
+}
+
+/**
+ * Staff take someone off a class (#267): their booking is canceled, not
+ * deleted, so they can be added again. Removing twice is fine.
+ */
+export async function removeClassAttendee(classId: string, climberId: string): Promise<CalendarResult> {
+  const gym = await staffGym();
+  if (!gym) return LOG_IN_AGAIN;
+  if (!UUID.test(String(classId)) || !UUID.test(String(climberId))) {
+    return { ok: false, message: SIGN_UP_MESSAGE.not_found };
+  }
+  const { count } = await db.classBooking.updateMany({
+    where: { classId, climberId, gymId: gym.id, canceledAt: null },
+    data: { canceledAt: new Date() },
+  });
+  if (count > 0) logEvent("class_attendee_removed", { gymId: gym.id, classId, climberId });
   refreshCalendarPages();
   return { ok: true };
 }

@@ -239,6 +239,41 @@ test("the desk opens a day on the calendar and finds who is registered", async (
   await expect(main.locator(`#calendar-${day(0)}`)).toHaveAttribute("aria-current", "date");
 });
 
+test("desk staff open a class, add someone, and take them off again", async ({ page }) => {
+  await logIn(page, "desk", /\/desk/);
+  const main = page.getByRole("main");
+  const day = gymLocal(new Date(Date.now() + 6 * 24 * 60 * 60 * 1000)).slice(0, 10);
+  await page.goto(`/desk/events/calendar?day=${day}`);
+  const panel = main.getByTestId("desk-calendar-day");
+  const yoga = panel.getByRole("listitem").filter({ hasText: "Yoga for climbers" });
+  await expect(yoga).toContainText("3 of 12 places taken");
+
+  // The timeline block and the details both have the button.
+  await expect(panel.getByTestId("desk-calendar-timeline").getByRole("button", { name: "Open class: Yoga for climbers" })).toBeVisible();
+  await yoga.getByRole("button", { name: "Open class: Yoga for climbers" }).click();
+  const dialog = page.getByRole("dialog", { name: "Yoga for climbers" });
+  await expect(dialog).toContainText("3 of 12 places taken");
+  await expect(dialog.getByRole("list", { name: "Signed up for Yoga for climbers" })).toContainText("Agam Kamran");
+
+  // Add: search a climber, press Add.
+  await dialog.getByLabel("Add attendee").fill("seth miller");
+  await dialog.getByRole("button", { name: "Add Seth Miller" }).click();
+  await expect(dialog).toContainText("4 of 12 places taken");
+  await expect(dialog.getByRole("list", { name: "Signed up for Yoga for climbers" })).toContainText("Seth Miller");
+
+  // Someone already signed up is marked, not offered again.
+  await dialog.getByLabel("Add attendee").fill("seth miller");
+  await expect(dialog.getByRole("list", { name: "Matching climbers" })).toContainText("Signed up");
+  await expect(dialog.getByRole("button", { name: "Add Seth Miller" })).toHaveCount(0);
+
+  // Remove puts it back as the seed left it.
+  await dialog.getByRole("button", { name: "Remove Seth Miller from Yoga for climbers" }).click();
+  await expect(dialog).toContainText("3 of 12 places taken");
+  await expect(dialog.getByRole("list", { name: "Signed up for Yoga for climbers" })).not.toContainText("Seth Miller");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(yoga).toContainText("3 of 12 places taken");
+});
+
 test("the desk calendar marks closed days and fits a phone", async ({ browser }) => {
   const { context, page } = await phone(browser);
   await logIn(page, "desk", /\/desk/);

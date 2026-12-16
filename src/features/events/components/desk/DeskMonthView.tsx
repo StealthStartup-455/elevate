@@ -30,6 +30,7 @@ import {
 } from "../../desk-calendar";
 import type { DeskCalendarDay, DeskCalendarMonth } from "../../queries";
 import { formatDay, weekdayName, weekdayOf } from "../../time";
+import ClassAttendees from "./ClassAttendees";
 import DayTimeline, { itemAnchor } from "./DayTimeline";
 
 // Every kind has its own letter (phones) and words (wider screens), so none depends on color.
@@ -375,11 +376,15 @@ function DayItem({ item }: { item: DeskCalendarItem }) {
         <Typography variant="body" sx={{ fontWeight: 600 }}>
           {item.title}
         </Typography>
-        {item.canceled ? (
-          <StatusPill status="bad" label="Canceled" />
-        ) : (
-          <StatusPill status="neutral" label={KIND_LABEL[item.kind]} />
-        )}
+        <div className="flex items-center gap-2">
+          {item.canceled ? (
+            <StatusPill status="bad" label="Canceled" />
+          ) : (
+            <StatusPill status="neutral" label={KIND_LABEL[item.kind]} />
+          )}
+          {/* Who is signed up, add and remove (#267). */}
+          <ClassAttendees item={item} />
+        </div>
       </div>
       <Typography variant="secondary">
         {item.canceled ? `${KIND_LABEL[item.kind]} · ` : ""}

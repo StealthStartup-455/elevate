@@ -44,7 +44,7 @@ Queries on one page can run at the same time, so their times overlap; a query's 
 Generated from the code by `npm run docs`. To add an event, call `logEvent`, `logWarning` or `logError` with a snake_case name, then run `npm run docs`, and add it to the table above if staff or developers will search for it.
 
 <!-- generated:start (npm run docs) -->
-62 events.
+65 events.
 
 | Event | Level | Written in |
 |---|---|---|
@@ -56,6 +56,9 @@ Generated from the code by `npm run docs`. To add an event, call `logEvent`, `lo
 | `check_in_refused` | info | `src/features/climbers/check-in.ts` |
 | `check_in_saved` | info | `src/features/climbers/check-in.ts` |
 | `class_added` | info | `src/features/events/actions.ts` |
+| `class_attendee_added` | info | `src/features/events/actions.ts` |
+| `class_attendee_refused` | info | `src/features/events/actions.ts` |
+| `class_attendee_removed` | info | `src/features/events/actions.ts` |
 | `class_booked` | info | `src/features/events/actions.ts` |
 | `class_booking_canceled` | info | `src/features/events/actions.ts` |
 | `class_booking_refused` | info | `src/features/events/actions.ts` |
