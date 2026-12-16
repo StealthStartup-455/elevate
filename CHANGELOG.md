@@ -19,7 +19,7 @@ The small fixes from the demo-readiness review (#55) that change what a gym owne
 - Empty pages are hidden from the desk and climber menus (#81, D4).
 - The placeholder waiver signs in under a second instead of 5 seconds (#80, D5).
 - The seed gym has a fictional name (#112, D6).
-- Not done yet: sound-alike names and nicknames in search (D2, #63).
+- Climber search finds sound-alike names and common nicknames: "jeff" finds Geoff, "bob" finds Robert (D2, #63).
 
 ### Added
 
