@@ -361,28 +361,44 @@ export async function getSavedCheckIns(since: Date, until: Date = new Date(), ex
  * - "join": the same name and either the phone or the birthday. Stricter
  *   because /join is public: a phone number alone must not reveal that its
  *   owner climbs here.
- * No staff check: the callers (createClimberAtDesk, joinAsCustomer) decide
- * what to show.
+ * `except` leaves out records that login already owns, and one climber (the
+ * pending sign-up being completed), so a person's own records never warn
+ * about each other (#234, joinGym).
+ * No staff check: the callers (createClimberAtDesk, joinAsCustomer, joinGym)
+ * decide what to show.
  */
 export async function findPossibleDuplicates(
   gymId: string,
   person: { firstName: string; lastName: string; phone: string; dateOfBirth: Date },
   rule: "desk" | "join",
+  except: { authUserId?: string; climberId?: string } = {},
 ): Promise<PossibleDuplicate[]> {
   const sameName = {
     firstName: { equals: person.firstName, mode: "insensitive" as const },
     lastName: { equals: person.lastName, mode: "insensitive" as const },
   };
+  // No phone given (it is optional): never match on an empty one.
+  const phone = person.phone ? [{ phone: person.phone }] : [];
+  const notOwned = {
+    AND: [
+      ...(except.authUserId
+        ? [{ OR: [{ authUserId: null }, { authUserId: { not: except.authUserId } }] }]
+        : []),
+      ...(except.climberId ? [{ id: { not: except.climberId } }] : []),
+    ],
+  };
   const where =
     rule === "desk"
       ? {
           gymId,
-          OR: [{ phone: person.phone }, { ...sameName, dateOfBirth: person.dateOfBirth }],
+          ...notOwned,
+          OR: [...phone, { ...sameName, dateOfBirth: person.dateOfBirth }],
         }
       : {
           gymId,
+          ...notOwned,
           ...sameName,
-          OR: [{ phone: person.phone }, { dateOfBirth: person.dateOfBirth }],
+          OR: [...phone, { dateOfBirth: person.dateOfBirth }],
         };
   const rows = await db.climber.findMany({
     where,

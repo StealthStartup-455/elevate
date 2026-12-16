@@ -16,6 +16,7 @@ import {
   setDeskSession,
   setSession,
 } from "@/features/auth/session";
+import { findPossibleDuplicates } from "@/features/climbers/queries";
 import { storedStudentId } from "@/features/climbers/student-id";
 import { toStoredPhone } from "@/features/climbers/phone";
 import { db } from "@/lib/db";
@@ -131,8 +132,18 @@ export async function searchGyms(query: string): Promise<GymSearchResult[]> {
   return listGymsForCustomer(String(query ?? ""));
 }
 
-export async function joinGym(slug: string, _formData: FormData): Promise<void> {
-  void _formData;
+/**
+ * What joinGym returns when it did not join (a join redirects instead). A
+ * climber at the gym may already be this person (#234): nothing was created,
+ * and the page can say so and offer "Join anyway" (formData
+ * `confirmDuplicate=yes`). The answer names nobody.
+ */
+export type JoinGymResult = { status: "possible-duplicate" };
+
+const POSSIBLE_DUPLICATE = { possibleDuplicate: true } as const;
+
+export async function joinGym(slug: string, formData: FormData): Promise<JoinGymResult | void> {
+  const confirmed = formData.get("confirmDuplicate") === "yes";
   const gym = await findGymBySlug(slug);
   if (!gym) redirect("/me/explore");
   const demoClimberId = await getDemoClimberId();
@@ -169,15 +180,28 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
           OR: [{ authUserId }, { id: { in: rememberedIds }, authUserId: null }],
         },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: { id: true },
+        select: { id: true, onboardingComplete: true },
       });
-      return existing
-        ? tx.climber.update({
-            where: { id: existing.id },
-            data: { authUserId, onboardingComplete: true },
-            select: { id: true },
-          })
-        : tx.climber.create({
+      if (existing) {
+        // A demo sign-up becomes a member of the gym here (it was made before
+        // they chose one), so it gets the same warning as a new record (#234).
+        if (
+          !existing.onboardingComplete &&
+          !confirmed &&
+          (await hasPossibleDuplicate(gym.id, source, authUserId, existing.id))
+        ) {
+          return POSSIBLE_DUPLICATE;
+        }
+        return tx.climber.update({
+          where: { id: existing.id },
+          data: { authUserId, onboardingComplete: true },
+          select: { id: true },
+        });
+      }
+      // A record the desk made for this person, which this login doesn't own
+      // (#234): warn first. Never linked automatically.
+      if (!confirmed && (await hasPossibleDuplicate(gym.id, source, authUserId))) return POSSIBLE_DUPLICATE;
+      return tx.climber.create({
             data: {
               gymId: gym.id,
               authUserId,
@@ -193,6 +217,7 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
             select: { id: true },
           });
     }).catch(studentIdConflict);
+    if ("possibleDuplicate" in climber) return possibleDuplicate(gym.id);
     if ("error" in climber) studentIdTaken(gym.id);
     await setSession(climber.id);
     revalidatePath("/me", "layout");
@@ -212,6 +237,13 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
     });
     if (existing) return existing;
     if (!profile) return null;
+    const person = {
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      phone: toStoredPhone(profile.phone),
+      dateOfBirth: new Date(`${profile.dateOfBirth}T00:00:00Z`),
+    };
+    if (!confirmed && (await hasPossibleDuplicate(gym.id, person, user.authUserId))) return POSSIBLE_DUPLICATE;
     return tx.climber.create({
       data: {
         gymId: gym.id,
@@ -229,12 +261,37 @@ export async function joinGym(slug: string, _formData: FormData): Promise<void> 
     });
   }).catch(studentIdConflict);
   if (!climber) redirect("/me/profile");
+  if ("possibleDuplicate" in climber) return possibleDuplicate(gym.id);
   if ("error" in climber) studentIdTaken(gym.id);
 
   await setActiveClimberSession(climber.id);
   revalidatePath("/me", "layout");
   logEvent("gym_joined", { gymId: gym.id, climberId: climber.id });
   redirect("/me/register");
+}
+
+// Does someone at the gym who this login doesn't own look like this person?
+// Same rule as the public join form (names ignore case, and the phone or the
+// birthday also has to match), so family members with their own names don't
+// match. The answer is only yes or no: nothing about who it is leaves here.
+async function hasPossibleDuplicate(
+  gymId: string,
+  person: { firstName: string; lastName: string; phone: string | null; dateOfBirth: Date },
+  authUserId: string,
+  exceptClimberId?: string,
+): Promise<boolean> {
+  const matches = await findPossibleDuplicates(
+    gymId,
+    { ...person, phone: person.phone ?? "" },
+    "join",
+    { authUserId, climberId: exceptClimberId },
+  );
+  return matches.length > 0;
+}
+
+function possibleDuplicate(gymId: string): JoinGymResult {
+  logEvent("gym_join_warned", { gymId, reason: "possible_duplicate" });
+  return { status: "possible-duplicate" };
 }
 
 function studentIdConflict(error: unknown) {

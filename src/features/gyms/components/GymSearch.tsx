@@ -83,6 +83,9 @@ export default function GymSearch({ initialGyms }: { initialGyms: GymSearchResul
 function ConfirmJoin({ gym, close }: { gym: GymSearchResult; close: () => void }) {
   const titleId = useId();
   const [error, setError] = useState(false);
+  // The gym may already have a record for this person (#234): say so once,
+  // then "Join anyway" goes ahead. Nothing about who it is is shown.
+  const [possibleDuplicate, setPossibleDuplicate] = useState(false);
   const [joining, startJoining] = useTransition();
   const onClose = useBackdropClose(true, () => {
     if (!joining) close();
@@ -92,7 +95,10 @@ function ConfirmJoin({ gym, close }: { gym: GymSearchResult; close: () => void }
     setError(false);
     startJoining(async () => {
       try {
-        await joinGym(gym.slug, new FormData());
+        const data = new FormData();
+        if (possibleDuplicate) data.set("confirmDuplicate", "yes");
+        const result = await joinGym(gym.slug, data);
+        if (result?.status === "possible-duplicate") setPossibleDuplicate(true);
       } catch (error) {
         unstable_rethrow(error);
         setError(true);
@@ -105,6 +111,12 @@ function ConfirmJoin({ gym, close }: { gym: GymSearchResult; close: () => void }
       <DialogTitle id={titleId}>Join {gym.name}?</DialogTitle>
       <DialogContent>
         <Typography variant="body">Your climber profile will be added to this gym.</Typography>
+        {possibleDuplicate && (
+          <Alert severity="warning" sx={{ mt: 2 }}>
+            You may already be registered here; ask the front desk. If you join anyway, the gym may end up with
+            two records for you.
+          </Alert>
+        )}
         {error && <Alert severity="error">Couldn&apos;t join the gym. Check your connection and try again.</Alert>}
       </DialogContent>
       <DialogActions>
@@ -113,7 +125,9 @@ function ConfirmJoin({ gym, close }: { gym: GymSearchResult; close: () => void }
             <Button disabled>Cancel</Button>
           </DisabledReason>
         ) : <Button autoFocus onClick={close}>Cancel</Button>}
-        <Button variant="contained" loading={joining} onClick={confirm}>Join gym</Button>
+        <Button variant="contained" loading={joining} onClick={confirm}>
+          {possibleDuplicate ? "Join anyway" : "Join gym"}
+        </Button>
       </DialogActions>
     </Dialog>
   );

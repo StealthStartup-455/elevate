@@ -115,10 +115,109 @@ describe("concurrent gym joins", () => {
     } else {
       auth.user = { authUserId: "test-join-account", staff: null, climberIds: [], customerProfile: profile };
     }
-    await expect(joinGym(SLUGS[1], new FormData())).rejects.toThrow("redirect /me/explore?error=student-id-taken");
+    // The same person at the gym also draws the possible-duplicate warning
+    // first; confirming it reaches the student ID guard, which still holds.
+    await expect(joinGym(SLUGS[1], confirmed())).rejects.toThrow("redirect /me/explore?error=student-id-taken");
     const rows = await db.climber.findMany({ where: { gymId: targetGymId } });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ id: existing.id, authUserId: null });
+  });
+});
+
+function confirmed(): FormData {
+  const data = new FormData();
+  data.set("confirmDuplicate", "yes");
+  return data;
+}
+
+// A customer the desk added earlier, with their own login-less record (#234).
+function deskRecord(gymId: string, overrides: Partial<{ firstName: string; lastName: string; phone: string; dateOfBirth: Date; studentId: string }> = {}) {
+  return db.climber.create({
+    data: {
+      gymId,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      phone: profile.phone,
+      dateOfBirth: new Date(profile.dateOfBirth),
+      studentId: "V00999001",
+      ...overrides,
+    },
+  });
+}
+
+describe("warning before joining as a second record", () => {
+  it.each(["real", "demo"])("warns generically and creates nothing in a %s join, then joins anyway when confirmed", async (mode) => {
+    const desk = await deskRecord(targetGymId);
+    if (mode === "demo") {
+      auth.demoId = (await db.climber.create({ data: { ...profile, dateOfBirth: new Date("1990-01-01"), gymId: sourceGymId } })).id;
+    } else {
+      auth.user = { authUserId: "test-join-account", staff: null, climberIds: [], customerProfile: profile };
+    }
+    const result = await joinGym(SLUGS[1], new FormData());
+    // Only a flag: no name, id, phone, birthday or membership of the desk record.
+    expect(result).toEqual({ status: "possible-duplicate" });
+    expect(await db.climber.count({ where: { gymId: targetGymId } })).toBe(1);
+
+    // Confirming joins as a new record; the desk's record is never claimed.
+    await expect(joinGym(SLUGS[1], confirmed())).rejects.toThrow("redirect /me/register");
+    const rows = await db.climber.findMany({ where: { gymId: targetGymId }, orderBy: { createdAt: "asc" } });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ id: desk.id, authUserId: null });
+    expect(rows[1].id).not.toBe(desk.id);
+  });
+
+  it("warns when a demo sign-up in the gym itself finishes joining it, and never merges it with the desk's record", async () => {
+    const desk = await deskRecord(targetGymId);
+    // A demo sign-up is made before the person picks a gym, in the demo gym.
+    const pending = await db.climber.create({
+      data: { ...profile, studentId: "V00999010", dateOfBirth: new Date("1990-01-01"), gymId: targetGymId, onboardingComplete: false },
+    });
+    auth.demoId = pending.id;
+    expect(await joinGym(SLUGS[1], new FormData())).toEqual({ status: "possible-duplicate" });
+    expect(await db.climber.findUniqueOrThrow({ where: { id: pending.id } })).toMatchObject({ onboardingComplete: false });
+
+    await expect(joinGym(SLUGS[1], confirmed())).rejects.toThrow("redirect /me/register");
+    expect(await db.climber.findUniqueOrThrow({ where: { id: pending.id } })).toMatchObject({ onboardingComplete: true });
+    expect(await db.climber.findUniqueOrThrow({ where: { id: desk.id } })).toMatchObject({ authUserId: null });
+    expect(await db.climber.count({ where: { gymId: targetGymId } })).toBe(2);
+  });
+
+  it("matches on the phone or the birthday with the same name, ignoring case", async () => {
+    await deskRecord(targetGymId, { firstName: "ALEX", lastName: "climber", dateOfBirth: new Date("1985-05-05") });
+    auth.user = { authUserId: "test-join-account", staff: null, climberIds: [], customerProfile: profile };
+    expect(await joinGym(SLUGS[1], new FormData())).toEqual({ status: "possible-duplicate" });
+  });
+
+  it("does not warn for family or unrelated people: another name, or the same name with neither phone nor birthday", async () => {
+    // A child sharing the parent's phone, and a stranger with the same name.
+    await deskRecord(targetGymId, { firstName: "Sam", dateOfBirth: new Date("2015-01-01"), studentId: "V00999002" });
+    await deskRecord(targetGymId, { phone: "+12505559999", dateOfBirth: new Date("1970-01-01"), studentId: "V00999003" });
+    auth.user = { authUserId: "test-join-account", staff: null, climberIds: [], customerProfile: profile };
+    await expect(joinGym(SLUGS[1], new FormData())).rejects.toThrow("redirect /me/register");
+    expect(await db.climber.count({ where: { gymId: targetGymId } })).toBe(3);
+  });
+
+  it("never warns about the login's own records, so joins stay idempotent and a family login keeps working", async () => {
+    auth.user = { authUserId: "test-join-account", staff: null, climberIds: [], customerProfile: profile };
+    await expect(joinGym(SLUGS[1], new FormData())).rejects.toThrow("redirect /me/register");
+    // The same login again returns to its own record, with no warning and no second one.
+    await expect(joinGym(SLUGS[1], new FormData())).rejects.toThrow("redirect /me/register");
+    expect(await db.climber.count({ where: { gymId: targetGymId } })).toBe(1);
+  });
+
+  it("only looks inside the gym being joined", async () => {
+    await deskRecord(sourceGymId);
+    auth.user = { authUserId: "test-join-account", staff: null, climberIds: [], customerProfile: profile };
+    await expect(joinGym(SLUGS[1], new FormData())).rejects.toThrow("redirect /me/register");
+    expect(await db.climber.count({ where: { gymId: targetGymId } })).toBe(1);
+  });
+
+  it("never links a record by student ID or matching details: a matching record owned by another login stays theirs", async () => {
+    const other = await deskRecord(targetGymId);
+    await db.climber.update({ where: { id: other.id }, data: { authUserId: "someone-else" } });
+    auth.user = { authUserId: "test-join-account", staff: null, climberIds: [], customerProfile: profile };
+    expect(await joinGym(SLUGS[1], new FormData())).toEqual({ status: "possible-duplicate" });
+    expect(await db.climber.findUniqueOrThrow({ where: { id: other.id } })).toMatchObject({ authUserId: "someone-else" });
   });
 });
 
