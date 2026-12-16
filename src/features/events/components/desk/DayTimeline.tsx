@@ -11,6 +11,7 @@ import {
   type DeskCalendarKind,
 } from "../../desk-calendar";
 import { formatClock } from "../../time";
+import ClassAttendees from "./ClassAttendees";
 
 // The chosen day as a timeline, like a calendar app (#249): an hour per row, each class, event
 // and set change a block from when it starts to when it ends, overlapping ones side by side.
@@ -119,20 +120,12 @@ function Shade({ from, to }: { from: number; to: number }) {
 
 function Block({ item, fill = false }: { item: DeskCalendarItem; fill?: boolean }) {
   const who = item.staff?.length ? item.staff.join(", ") : item.classInfo?.instructor;
-  return (
+  const link = (
     <ButtonBase
       component="a"
       href={`#${itemAnchor(item)}`}
-      className="flex w-full flex-col items-start justify-start overflow-hidden px-2 py-1"
-      sx={{
-        height: fill ? "100%" : undefined,
-        textAlign: "left",
-        borderRadius: 1,
-        borderLeft: 4,
-        borderColor: item.canceled ? "divider" : "secondary.main",
-        bgcolor: item.canceled ? "background.subtle" : "secondary.soft",
-        "&:hover": { bgcolor: item.canceled ? "background.subtle" : "secondary.softHover" },
-      }}
+      className="flex min-w-0 flex-1 flex-col items-start justify-start overflow-hidden px-2 py-1"
+      sx={{ height: "100%", textAlign: "left", borderRadius: 1 }}
     >
       <Typography
         variant="body"
@@ -148,5 +141,26 @@ function Block({ item, fill = false }: { item: DeskCalendarItem; fill?: boolean 
         {who ? ` · ${who}` : ""}
       </Typography>
     </ButtonBase>
+  );
+  return (
+    <Box
+      className="flex w-full items-start overflow-hidden"
+      sx={{
+        height: fill ? "100%" : undefined,
+        borderRadius: 1,
+        borderLeft: 4,
+        borderColor: item.canceled ? "divider" : "secondary.main",
+        bgcolor: item.canceled ? "background.subtle" : "secondary.soft",
+        "&:hover": { bgcolor: item.canceled ? "background.subtle" : "secondary.softHover" },
+      }}
+    >
+      {link}
+      {/* The block jumps to its details; Open class opens the class to change who is signed up (#267). */}
+      {item.kind === "class" ? (
+        <Box sx={{ flexShrink: 0, p: 0.5 }}>
+          <ClassAttendees item={item} compact />
+        </Box>
+      ) : null}
+    </Box>
   );
 }

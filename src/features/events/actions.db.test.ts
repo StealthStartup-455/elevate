@@ -482,3 +482,117 @@ describe("the desk's month calendar", () => {
     expect(calendar.today.startsWith(calendar.month)).toBe(true);
   });
 });
+
+describe("staff editing who is signed up for a class", () => {
+  it("is staff only, for desk staff and managers alike", async () => {
+    const classId = await makeClass();
+    await expect(actions.addClassAttendee(classId, climbers[0])).rejects.toThrow("redirect /login");
+    await expect(actions.removeClassAttendee(classId, climbers[0])).rejects.toThrow("redirect /login");
+    await expect(actions.findClassAttendeeCandidates("ana")).rejects.toThrow("redirect /login");
+
+    session.staff = true;
+    for (const role of ["DESK", "MANAGER"] as const) {
+      session.role = role;
+      expect(await actions.addClassAttendee(classId, climbers[role === "DESK" ? 0 : 1])).toEqual({ ok: true });
+    }
+    expect(await activeBookings(classId)).toBe(2);
+  });
+
+  it("adds someone once, skips anyone already signed up, and stops at capacity", async () => {
+    session.staff = true;
+    const classId = await makeClass({ capacity: 2 });
+    expect(await actions.addClassAttendee(classId, climbers[0])).toEqual({ ok: true });
+    expect(await actions.addClassAttendee(classId, climbers[0])).toEqual({ ok: true });
+    expect(await db.classBooking.count({ where: { classId } })).toBe(1);
+    expect(await actions.addClassAttendee(classId, climbers[1])).toEqual({ ok: true });
+    expect(await actions.addClassAttendee(classId, climbers[2])).toEqual({ ok: false, message: "That class is full." });
+    expect(await activeBookings(classId)).toBe(2);
+  });
+
+  it("gives the last place to one of two people added at once", async () => {
+    session.staff = true;
+    const classId = await makeClass({ capacity: 1 });
+    const results = await Promise.all([
+      actions.addClassAttendee(classId, climbers[0]),
+      actions.addClassAttendee(classId, climbers[1]),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(await activeBookings(classId)).toBe(1);
+  });
+
+  it("removes by cancelling the booking, not deleting it, and the same person can be added again", async () => {
+    session.staff = true;
+    const classId = await makeClass();
+    await actions.addClassAttendee(classId, climbers[0]);
+    expect(await actions.removeClassAttendee(classId, climbers[0])).toEqual({ ok: true });
+    expect(await actions.removeClassAttendee(classId, climbers[0])).toEqual({ ok: true });
+    const row = await db.classBooking.findUniqueOrThrow({ where: { classId_climberId: { classId, climberId: climbers[0] } } });
+    expect(row.canceledAt).not.toBeNull();
+    expect(await actions.addClassAttendee(classId, climbers[0])).toEqual({ ok: true });
+    expect(await db.classBooking.count({ where: { classId } })).toBe(1);
+    expect(await activeBookings(classId)).toBe(1);
+  });
+
+  it("frees the place when someone is removed", async () => {
+    session.staff = true;
+    const classId = await makeClass({ capacity: 1 });
+    await actions.addClassAttendee(classId, climbers[0]);
+    expect(await actions.addClassAttendee(classId, climbers[1])).toEqual({ ok: false, message: "That class is full." });
+    await actions.removeClassAttendee(classId, climbers[0]);
+    expect(await actions.addClassAttendee(classId, climbers[1])).toEqual({ ok: true });
+  });
+
+  it("refuses a canceled class, still allows one that has started, and never touches another gym", async () => {
+    session.staff = true;
+    expect(await actions.addClassAttendee(await makeClass({ canceled: true }), climbers[0])).toEqual({
+      ok: false,
+      message: "That class was canceled.",
+    });
+    // Staff can still correct who was there after it began.
+    expect(await actions.addClassAttendee(await makeClass({ startsIn: -1 }), climbers[0])).toEqual({ ok: true });
+
+    const theirClass = await makeClass({ gym: otherGymId });
+    expect(await actions.addClassAttendee(theirClass, climbers[0])).toEqual({
+      ok: false,
+      message: "That class isn't on the schedule any more.",
+    });
+    const mine = await makeClass();
+    expect(await actions.addClassAttendee(mine, otherClimber)).toEqual({
+      ok: false,
+      message: "That climber isn't at this gym.",
+    });
+    expect(await actions.addClassAttendee("not-a-uuid", climbers[0])).toMatchObject({ ok: false });
+    expect(await actions.addClassAttendee(mine, "not-a-uuid")).toMatchObject({ ok: false });
+    expect(await db.classBooking.count({ where: { classId: { in: [theirClass, mine] } } })).toBe(0);
+
+    // Removing from another gym's class changes nothing there.
+    await db.classBooking.create({ data: { gymId: otherGymId, classId: theirClass, climberId: otherClimber } });
+    expect(await actions.removeClassAttendee(theirClass, otherClimber)).toEqual({ ok: true });
+    expect(await activeBookings(theirClass)).toBe(1);
+  });
+
+  it("shows the change on the climber's own class list and on the desk calendar", async () => {
+    session.staff = true;
+    const classId = await makeClass({ capacity: 3 });
+    await actions.addClassAttendee(classId, climbers[0]);
+    session.staff = false;
+    session.climberId = climbers[0];
+    const mine = (await queries.getMyClasses()).find((c) => c.id === classId);
+    expect(mine).toMatchObject({ booked: true });
+    session.climberId = null;
+    session.staff = true;
+    await actions.removeClassAttendee(classId, climbers[0]);
+    session.staff = false;
+    session.climberId = climbers[0];
+    expect((await queries.getMyClasses()).find((c) => c.id === classId)).toMatchObject({ booked: false });
+  });
+
+  it("finds climbers at the staff member's gym only, with what tells same names apart", async () => {
+    session.staff = true;
+    const found = await actions.findClassAttendeeCandidates("ana test");
+    expect(found.map((c) => c.id)).toEqual([climbers[0]]);
+    expect(found[0]).toEqual({ id: climbers[0], name: "Ana Test", phone: "", dateOfBirth: "1990-01-01" });
+    expect(await actions.findClassAttendeeCandidates("dee")).toEqual([]);
+    expect(await actions.findClassAttendeeCandidates("   ")).toEqual([]);
+  });
+});

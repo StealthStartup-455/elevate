@@ -60,7 +60,7 @@ What the app serves today. The lists below are generated from `src/app/` and the
 | `/desk/waivers/[waiverId]/pdf` | GET | `src/app/desk/waivers/[waiverId]/pdf/route.ts` |
 | `/me/waiver/[waiverId]/pdf` | GET | `src/app/me/waiver/[waiverId]/pdf/route.ts` |
 
-### Server actions (50, in 12 files)
+### Server actions (53, in 12 files)
 
 | File | Actions |
 |---|---|
@@ -68,7 +68,7 @@ What the app serves today. The lists below are generated from `src/app/` and the
 | `src/features/check-ins/actions.ts` | `recordScan`, `myCheckIn`, `scanBarcode`, `waitingDeskScans`, `finishDeskScan`, `getDeskClimberPanel` |
 | `src/features/climbers/actions.ts` | `joinAsCustomer`, `createClimberAtDesk`, `updateClimber`, `giveDayPass`, `checkInClimber`, `findClimbersToCheckIn`, `removeClimber` |
 | `src/features/climbers/profile-actions.ts` | `updateAccountProfile`, `saveCustomerNotes`, `saveCustomerEmergencyContact` |
-| `src/features/events/actions.ts` | `signUpForClass`, `cancelClassBooking`, `saveOpeningHours`, `addSpecialHours`, `removeSpecialHours`, `addEvent`, `addSetChange`, `addClassType`, `updateClassType`, `addClass`, `cancelCalendarItem` |
+| `src/features/events/actions.ts` | `signUpForClass`, `cancelClassBooking`, `saveOpeningHours`, `addSpecialHours`, `removeSpecialHours`, `addEvent`, `addSetChange`, `addClassType`, `updateClassType`, `addClass`, `findClassAttendeeCandidates`, `addClassAttendee`, `removeClassAttendee`, `cancelCalendarItem` |
 | `src/features/gyms/actions.ts` | `signUpGym`, `searchGyms`, `joinGym`, `openJoinedGym`, `switchGym` |
 | `src/features/gyms/branding-actions.ts` | `saveGymLogo` |
 | `src/features/labels/actions.ts` | `labelsToPick`, `createLabel`, `setClimberLabel` |
