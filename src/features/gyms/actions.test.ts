@@ -33,6 +33,7 @@ vi.mock("@/lib/db", () => ({
     climber: {
       create: fake.create,
       findUnique: fake.findUnique,
+      findMany: async () => [],
       update: fake.update,
     },
   },

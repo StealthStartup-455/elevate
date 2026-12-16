@@ -44,7 +44,7 @@ Queries on one page can run at the same time, so their times overlap; a query's 
 Generated from the code by `npm run docs`. To add an event, call `logEvent`, `logWarning` or `logError` with a snake_case name, then run `npm run docs`, and add it to the table above if staff or developers will search for it.
 
 <!-- generated:start (npm run docs) -->
-62 events.
+63 events.
 
 | Event | Level | Written in |
 |---|---|---|
@@ -77,6 +77,7 @@ Generated from the code by `npm run docs`. To add an event, call `logEvent`, `lo
 | `event_added` | info | `src/features/events/actions.ts` |
 | `gym_created` | info | `src/features/gyms/actions.ts`, `src/features/gyms/provision.ts` |
 | `gym_join_failed` | info | `src/features/gyms/actions.ts` |
+| `gym_join_warned` | info | `src/features/gyms/actions.ts` |
 | `gym_joined` | info | `src/features/gyms/actions.ts` |
 | `gym_logo_changed` | info | `src/features/gyms/branding-actions.ts` |
 | `gym_provision_failed` | info | `src/features/gyms/provision.ts` |
